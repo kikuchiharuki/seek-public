@@ -670,7 +670,7 @@ body { font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif; backgroun
 
 <div class="app-header">
   <!-- バージョンは修正のたびに必ず上げる -->
-  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v1.88</span></h1>
+  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v1.89</span></h1>
   <div class="step-indicator">
     <span class="step active" id="step1">1. 読み込み</span>
     <span class="step" id="step2">2. 元データ確認</span>
@@ -1559,32 +1559,37 @@ function zipKeyword(address) {
   return head.replace(/[-－‐0-9０-９]+$/, '');
 }
 
+// 戻り値: { zip: '123-4567' or '', pref: 都道府県（都道府県違いの同名市が同点で並んだら ''） } / 失敗時 null
 async function fetchZipcode(pref, address, pacer) {
   const kw = zipKeyword(address);
-  if (!kw) return '';
+  if (!kw) return null;
   try {
     const r = await fetch(CONFIG.zipcode.apiUrl + encodeURIComponent(kw),
       { signal: AbortSignal.timeout(10000) });  // 応答が来ないとき固まらないよう打ち切り
-    if (!r.ok) { pacer?.fail(); return ''; }
+    if (!r.ok) { pacer?.fail(); return null; }
     const json = await r.json();
     pacer?.ok();
     const locs = json?.response?.location;
-    if (!Array.isArray(locs)) return '';
+    if (!Array.isArray(locs)) return null;
     // 都道府県が一致し、市区町村+町名が住所の先頭に最も長く一致するものを採用
     const addr = String(address).replace(/[\s　]/g, '');
-    let best = null, bestLen = -1;
+    let best = null, bestLen = -1, prefs = new Set();
     for (const loc of locs) {
       if (pref && loc.prefecture !== pref) continue;
       const key = (loc.city || '') + (loc.town || '');
       const len = addr.startsWith(key) ? key.length : (addr.startsWith(loc.city || '') ? (loc.city || '').length : -1);
-      if (len > bestLen) { bestLen = len; best = loc; }
+      if (len > bestLen) { bestLen = len; best = loc; prefs = new Set(); }
+      if (len === bestLen && len >= 0) prefs.add(loc.prefecture);
     }
-    if (!best || !best.postal) return '';
-    const pc = String(best.postal).replace(/[^\d]/g, '');
-    return pc.length === 7 ? pc.slice(0, 3) + '-' + pc.slice(3) : '';
+    if (!best) return null;
+    const pc = String(best.postal || '').replace(/[^\d]/g, '');
+    return {
+      zip: pc.length === 7 ? pc.slice(0, 3) + '-' + pc.slice(3) : '',
+      pref: prefs.size === 1 ? best.prefecture || '' : '',  // 府中市(東京/広島)のような曖昧な一致では決めない
+    };
   } catch (e) {
     pacer?.fail();  // 通信エラー時は以降の間隔を安全側に落とす
-    return '';
+    return null;
   }
 }
 
@@ -3762,15 +3767,17 @@ async function runConversion() {
   // 郵便番号が空白の行をAPIで補完（順次・待ち時間あり）
   // 1段階目: HeartRails Geo API（CORS対応・高速だが字名等で取得できない場合あり）
   if (CONFIG.zipcode.enabled) {
-    const targets = allRows.filter(r => !r.postalCode && r.address);
+    // 郵便番号が空の行に加え、都道府県が空の行も検索して都道府県を補う
+    const targets = allRows.filter(r => (!r.postalCode || !r.prefecture) && r.address);
     if (targets.length) {
       const p = procUI.line('郵便番号を取得中 (HeartRails)');
       const pacer = makePacer(CONFIG.zipcode.fastIntervalMs, CONFIG.zipcode.requestIntervalMs);
       let i = 0;
       for (const r of targets) {
         p.set(`${++i}/${targets.length}件 ${rowDispName(r)}`);  // 件数+処理中の宛先
-        const zip = await fetchZipcode(r.prefecture, r.address, pacer);
-        if (zip) { r.postalCode = zip; totalStats.zipFilled++; }
+        const res = await fetchZipcode(r.prefecture, r.address, pacer);
+        if (res?.zip && !r.postalCode) { r.postalCode = res.zip; totalStats.zipFilled++; }
+        if (res?.pref && !r.prefecture) r.prefecture = res.pref;
         await pacer.wait();
       }
       p.done();
@@ -3796,7 +3803,10 @@ async function runConversion() {
             const z = String(res.zipcode).replace(/[^\d]/g, '');
             if (z.length === 7) { r.postalCode = z.slice(0, 3) + '-' + z.slice(3); totalStats.zipFilled++; zipOk++; }
           }
-          if (isCompleteParts(res.parts)) { r._addrParts = res.parts; partsOk++; }
+          if (isCompleteParts(res.parts)) {
+            r._addrParts = res.parts; partsOk++;
+            if (!r.prefecture) r.prefecture = res.parts[0];  // HeartRailsで取れなかった都道府県を補う
+          }
         }
         await pacer.wait();
       }
