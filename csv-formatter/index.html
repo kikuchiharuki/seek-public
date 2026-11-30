@@ -670,7 +670,7 @@ body { font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif; backgroun
 
 <div class="app-header">
   <!-- バージョンは修正のたびに必ず上げる -->
-  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v1.89</span></h1>
+  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v1.90</span></h1>
   <div class="step-indicator">
     <span class="step active" id="step1">1. 読み込み</span>
     <span class="step" id="step2">2. 元データ確認</span>
@@ -765,6 +765,10 @@ body { font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif; backgroun
         <span class="edit-hint">※ セルはクリックして直接修正できます。修正してから下のボタンで保存</span>
       </h2>
       <div class="preview-actions">
+        <span id="invoiceSoft" role="radiogroup" aria-label="送り状ソフト" style="display:inline-flex;gap:12px;align-items:center;font-weight:700;">
+          <label><input type="radio" name="invoiceSoft" value="iS-2" checked> iS-2用</label>
+          <label><input type="radio" name="invoiceSoft" value="iS-X"> iS-X用</label>
+        </span>
         <button class="btn-primary" id="btnInvoiceDownload">📥 福山通運CSVエントリー用のCSVをダウンロード</button>
         <button class="btn-secondary" id="btnInvoiceClose">✖ 閉じる</button>
       </div>
@@ -1145,29 +1149,46 @@ const CONFIG = {
     dateFormat: 'yyyymmdd',     // 配達指定日・出荷日付・登録日付は8桁数字（iS-2でyyyy/mm/ddはエラーになる）
     excludeCarriers: ['ゆうパック'],  // 福山通運以外で送る行は出力しない
 
-    // 出力列（この順番・この名称で出力される。送り状ソフトの取込仕様）
-    columns: [
-      '荷受人コード', '電話番号', '住所', '住所2', '住所3', '名前', '名前2',
-      '郵便番号', '特殊計', '着店コード', '荷送人コード', '個数', '才数', '重量',
-      '輸送商品１', '輸送商品２', '品名記事1', '品名記事2', '品名記事3',
-      '配達指定日', 'お客様管理番号', '予備', '元払区分', '保険金額',
-      '出荷日付', '登録日付',
-    ],
-
-    // ── 必須項目（空白だとプレビューで赤表示になり、CSVダウンロードできない）──
-    requiredColumns: [
-      '電話番号', '住所', '住所2', '名前', '郵便番号', '荷送人コード',
-      '個数', '配達指定日', '出荷日付', '元払区分', '品名記事1',
-    ],
-
-    // ── 文字数制限（全角換算）。超過するとプレビューで橙表示（保存はできる）──
-    //    現在の対象ソフト = 福山通運 **iS-2**（docs/送り状CSV仕様.md より）
-    //    ※ iS-X は品名記事が全角9と短い。将来両対応する場合は、ソフト切替時に
-    //      ここの '品名記事1/2/3' の値を 15→9 にする想定（productMaster側にも持たせる予定）
-    lengthLimits: {
-      '住所': 20, '住所2': 20, '住所3': 20,
-      '名前': 20, '名前2': 20,
-      '品名記事1': 15, '品名記事2': 15, '品名記事3': 15,  // iS-2: 全角15 / iS-X: 全角9
+    // ── 送り状ソフト別の取込仕様（プレビューのiS-2/iS-X選択で切り替わる。詳細は docs/送り状CSV仕様.md）──
+    //    columns: この順番・この名称で出力 ／ requiredColumns: 空白だと赤表示・保存不可 ／ lengthLimits: 全角換算。超過すると赤表示・保存不可
+    //    品名記事は iS-2=半角数字の列名、iS-X=全角数字の列名で別項目（ソフトごとに文言が違うため）。他の列は両ソフト共通の値
+    formats: {
+      'iS-2': {
+        columns: [
+          '荷受人コード', '電話番号', '住所', '住所2', '住所3', '名前', '名前2',
+          '郵便番号', '特殊計', '着店コード', '荷送人コード', '個数', '才数', '重量',
+          '輸送商品１', '輸送商品２', '品名記事1', '品名記事2', '品名記事3',
+          '配達指定日', 'お客様管理番号', '予備', '元払区分', '保険金額',
+          '出荷日付', '登録日付',
+        ],
+        requiredColumns: [
+          '電話番号', '住所', '住所2', '名前', '郵便番号', '荷送人コード',
+          '個数', '配達指定日', '出荷日付', '元払区分', '品名記事1',
+        ],
+        lengthLimits: {
+          '住所': 20, '住所2': 20, '住所3': 20, '名前': 20, '名前2': 20,
+          '品名記事1': 15, '品名記事2': 15, '品名記事3': 15,
+        },
+      },
+      'iS-X': {
+        columns: [
+          '荷受人コード', '電話番号', '住所', '住所2', '住所3', '名前', '名前2',
+          '郵便番号', '特殊計', '着店コード', '荷送人コード', '荷送人担当者', '個数', '才数', '重量',
+          '輸送商品１', '輸送商品２', '品名記事１', '品名記事２', '品名記事３', '品名記事４', '品名記事５', '品名記事６',
+          '配達指定日', '必着区分', 'お客様管理番号', '元払区分', '保険金額',
+          '出荷日付', '登録日付',
+        ],
+        fullWidthHeader: true,   // 見出しの数字を全角にする（住所2→住所２。iS-Xが書き出すCSVと同じ見出し）
+        zenkakuColumns: ['住所', '住所2', '住所3', '名前', '名前2', '荷送人担当者'],  // iS-Xは全角のみ（iS-2は半角も自動変換される）
+        requiredColumns: [
+          '電話番号', '住所', '住所2', '名前', '郵便番号', '荷送人コード',
+          '個数', '配達指定日', '出荷日付', '元払区分', '品名記事１',
+        ],
+        lengthLimits: {
+          '住所': 20, '住所2': 20, '住所3': 20, '名前': 20, '名前2': 20, '荷送人担当者': 10,
+          '品名記事１': 9, '品名記事２': 9, '品名記事３': 9, '品名記事４': 9, '品名記事５': 9, '品名記事６': 9,
+        },
+      },
     },
 
     // ── 固定値マスタ（固定値マスタ.csv 相当。通常空白、元払区分のみ1=元払）──
@@ -1175,11 +1196,12 @@ const CONFIG = {
       '荷受人コード': '', '特殊計': '', '着店コード': '', '才数': '', '重量': '',
       'お客様管理番号': '', '予備': '', '元払区分': '1', '保険金額': '',
       '輸送商品１': '', '輸送商品２': '',
+      '荷送人担当者': '', '必着区分': '1',  // iS-Xだけの列。必着区分 1=指定 / 0=まで必着
     },
 
     // ══ OEM代理店マスタ（AlritのOEM発注メールから来た行＝「代理店名」列がある行だけに使う）══
     //    代理店名: 表記ゆれを並べる（空白は無視、(株)/（株）/株式会社 は ㈱ と同一視）
-    //    荷送人: アカウントごとの 荷送人コード と 品名記事3（製品マスタの値を上書き）
+    //    荷送人: アカウントごとの 荷送人コード と 品名記事3（製品マスタの値を上書き。iS-Xでは最後の行を上書き）
     //    ここに無い代理店、またはそのアカウントの行が無い場合は荷送人コードを空欄にする（＝赤いセルで保存不可。登録漏れに気付ける）
     //    値は2026年3月・10月の福山出荷データ（PLHD様）の実績から。ディーアイを荷送人にするなら荷送人コードを差し替える
     agents: [
@@ -1200,6 +1222,7 @@ const CONFIG = {
     //                  2 = 2ケースずつ1梱包にまとめる
     //                      （例: 数量7 →「2ケース1梱包」個数3 の1件 + 端数1ケース 個数1 の1件 の計2件）
     //                  3にすれば3ケースずつ。まとめた行の品名記事2は「まとめ梱包の品名記事2」になる
+    // 「iSX品名記事」= iS-X用の品名記事（1行=半角18・全角9まで、最大6行）。「まとめ梱包のiSX品名記事」はまとめた行で使う
     // 「ゆうパック」= ゆうパックCSV用のルール（ゆうプリクラウド用ユーザースクリプトの品名プリセットと同じ内容）。
     //   取扱注意: 'こわれもの' 'なまもの' 'ビン類' '下積厳禁' のうち付けるもの。
     //     ※逆さま厳禁は全製品共通なので yupackCsv.fixedValues 側で一律に付けている（ここに書かなくてよい）
@@ -1215,6 +1238,8 @@ const CONFIG = {
         品名記事3: '取扱注意',
         まとめ梱包: 2,
         まとめ梱包の品名記事2: '2ケース1梱包',
+        iSX品名記事: ['ﾆｵｲしま栓!1L10本入', '蒸発防止剤', '航空機搭載可能', '取扱注意'],
+        まとめ梱包のiSX品名記事: ['ﾆｵｲしま栓!1L10本入', '2ケース1梱包', '取扱注意'],
         保険金額: '5',
         ゆうパック: {
           品名1: 'ニオイしま栓！', 品名2: '', 品名3: '',
@@ -1234,6 +1259,8 @@ const CONFIG = {
         品名記事3: '取扱注意',
         まとめ梱包: 1,
         まとめ梱包の品名記事2: '',
+        iSX品名記事: ['抗菌ﾌﾚｸﾞﾗﾝｽｼﾞｪｯﾄ', '&ﾘｰﾄﾞﾃﾞｨﾌｭｰｻﾞｰ', '各30入ｾｯﾄ', '【航空機搭載不可】', '取扱注意'],
+        まとめ梱包のiSX品名記事: [],
         保険金額: '5',
         航空機搭載不可: ['スプレー缶'],  // 理由: 'アルコール' / 'スプレー缶'。空でなければゆうパック沖縄宛ては船便（下の YUPACK_SEA_DAYS）
         ゆうパック: {
@@ -1256,6 +1283,8 @@ const CONFIG = {
         品名記事3: '取扱注意',
         まとめ梱包: 1,
         まとめ梱包の品名記事2: '',
+        iSX品名記事: ['抗菌ﾌﾚｸﾞﾗﾝｽｼﾞｪｯﾄ', '&ﾋﾞｰｽﾞ', '各30入ｾｯﾄ', '【航空機搭載不可】', '取扱注意'],
+        まとめ梱包のiSX品名記事: [],
         保険金額: '5',
       },
       {
@@ -1270,6 +1299,8 @@ const CONFIG = {
         品名記事3: '取扱注意',
         まとめ梱包: 2,
         まとめ梱包の品名記事2: '2ケース1梱包',
+        iSX品名記事: ['ドレンジャー', '1L×10本入', '蒸発防止剤', '航空機搭載可能', '取扱注意'],
+        まとめ梱包のiSX品名記事: ['ドレンジャー', '1L×10本入', '2ケース1梱包', '取扱注意'],
         保険金額: '',
       },
       {
@@ -1282,6 +1313,8 @@ const CONFIG = {
         品名記事3: '取扱注意',
         まとめ梱包: 2,  // 最大3ケースまで可だが重く危ないので2（2026-11-18 製品マスタ記入表）
         まとめ梱包の品名記事2: '2ケース1梱包',
+        iSX品名記事: ['ruumﾘｰﾄﾞﾃﾞｨﾌｭｰｻﾞｰ', '(本体100ml+', 'ｽﾃｨｯｸ5本)×30個', '取扱注意'],
+        まとめ梱包のiSX品名記事: ['ruumﾘｰﾄﾞﾃﾞｨﾌｭｰｻﾞｰ', '2ケース1梱包', '取扱注意'],
         保険金額: '5',
         // 航空機搭載可（ディフューザー単体・スプレー缶なし）。記事は空欄。取扱注意はジェット＆ディフューザーと同じ
         ゆうパック: {
@@ -2483,7 +2516,7 @@ function buildInvoiceRecords(r, shipDate, today) {
   const agent = r.agent ? findAgent(r.agent) : null;
   const agentShipper = agent?.荷送人?.[account] || null;  // 代理店行でこれが無ければ荷送人コードは空欄（保存不可）
 
-  const make = (qty, item2) => {
+  const make = (qty, item2, isxItems) => {
     const rec = { ...cfg.fixedValues };
     rec._account = account;
     rec['電話番号']     = r.phone1 || '';
@@ -2501,6 +2534,9 @@ function buildInvoiceRecords(r, shipDate, today) {
     rec['品名記事1']    = master ? master.品名記事1 : '';
     rec['品名記事2']    = item2;
     rec['品名記事3']    = agentShipper ? agentShipper.品名記事3 : master ? master.品名記事3 : '';
+    const isx = [...(isxItems || [])];
+    if (agentShipper && isx.length) isx[isx.length - 1] = agentShipper.品名記事3;
+    [...'１２３４５６'].forEach((n, i) => { rec['品名記事' + n] = isx[i] || ''; });
     rec['配達指定日']   = fmtInvoiceDate(r.deliveryDate);
     rec['出荷日付']     = fmtInvoiceDate(shipDate);
     rec['登録日付']     = fmtInvoiceDate(today);
@@ -2514,11 +2550,11 @@ function buildInvoiceRecords(r, shipDate, today) {
     const recs = [];
     const bundles = Math.floor(qty / unit);
     const rest = qty % unit;
-    recs.push(make(bundles, master.まとめ梱包の品名記事2));  // 同一内容の梱包はまとめて1件（個数=梱包数）
-    if (rest) recs.push(make(rest, master.品名記事2));
+    recs.push(make(bundles, master.まとめ梱包の品名記事2, master.まとめ梱包のiSX品名記事));  // 同一内容の梱包はまとめて1件（個数=梱包数）
+    if (rest) recs.push(make(rest, master.品名記事2, master.iSX品名記事));
     return recs;
   }
-  return [make(qty || r.quantity || '', master ? master.品名記事2 : '')];
+  return [make(qty || r.quantity || '', master ? master.品名記事2 : '', master?.iSX品名記事)];
 }
 
 // CSVフィールドのエスケープ（改行は除去、カンマ/引用符は引用する）
@@ -2529,6 +2565,21 @@ function csvField(v) {
 
 let invoiceRows = [];      // プレビュー中のレコード（セル修正はここに書き戻される）。_account=発行アカウント（CSVには出ない）
 let invoiceShipDate = null;
+let invoiceBaseNotes = [];  // ソフトの選択に関係しない注記
+let invoiceSoft = 'iS-2';   // 'iS-2' / 'iS-X'（プレビューのラジオボタンで選択）
+const invoiceFmt = () => CONFIG.invoiceCsv.formats[invoiceSoft];
+
+const toZenkaku = s => s
+  .replace(/[｡-ﾟ]+/g, m => m.normalize('NFKC'))
+  .replace(/[!-~]/g, c => String.fromCharCode(c.charCodeAt(0) + 0xFEE0))
+  .replace(/ /g, '　');
+// 選択中のソフトで実際に表示・チェック・出力する値
+function invoiceValue(rec, col) {
+  const v = String(rec[col] ?? '');
+  if (!invoiceFmt().zenkakuColumns?.includes(col)) return v;
+  // iS-Xは住所と建物名の間に全角スペースが必要（マニュアル3-2。欄を分けても必要で、例は前の欄の末尾に付けている）
+  return toZenkaku(v) + (col === '住所2' && v.trim() && String(rec['住所3'] ?? '').trim() ? '　' : '');
+}
 
 // プレビュー中のアカウント一覧（既定アカウントが先頭）
 function invoiceAccounts() {
@@ -2537,6 +2588,7 @@ function invoiceAccounts() {
 function invoiceFileNameFor(account, shipDate) {
   const cfg = CONFIG.invoiceCsv;
   return (account === cfg.defaultAccount ? cfg.filenamePattern : cfg.accountFilenamePattern.replace('{A}', account))
+    .replace('福山通運', invoiceSoft === 'iS-X' ? '福山通運iS-X' : '福山通運')
     .replace('{M}', shipDate.getMonth() + 1)
     .replace('{D}', shipDate.getDate());
 }
@@ -2625,6 +2677,18 @@ async function buildInvoicePreview() {
   const accs = invoiceAccounts();
   if (accs.length > 1) notes.push(`<span style="color:#e74c3c;font-weight:700;font-size:1.3em;">アカウント別に ${accs.length}ファイル保存されます: ${escapeHtml(accs.map(a => `${a} ${invoiceRows.filter(r => r._account === a).length}件`).join(' ／ '))}</span>`);
   else if (accs[0] !== cfg.defaultAccount) notes.push(`<span style="color:#e74c3c;font-weight:700;font-size:1.3em;">${escapeHtml(accs[0])}アカウントの送り状です</span>`);
+  invoiceBaseNotes = notes;
+
+  markUsed('btnInvoiceCsv');
+  refreshInvoicePreview();
+  const sec = document.getElementById('invoiceSection');
+  sec.classList.add('visible');
+  sec.scrollIntoView({ behavior: 'smooth' });
+  return true;
+}
+// 注記・件数・表を選択中のソフトに合わせて描き直す
+function refreshInvoicePreview() {
+  const notes = [...invoiceBaseNotes];
   if (invoiceMissingList().length) {
     notes.push('<span style="color:#e74c3c;font-weight:700;">⚠ 必須項目が空白の行があります（赤いセル）。修正しないとCSVを保存できません</span>');
   }
@@ -2633,16 +2697,14 @@ async function buildInvoicePreview() {
   }
   document.getElementById('invoiceNotes').innerHTML = notes.join(' ／ ');
   document.getElementById('invoiceNotes').style.display = notes.length ? '' : 'none';
-  document.getElementById('invoiceCount').textContent = `(${invoiceRows.length} 件 → ${accs.map(a => invoiceFileNameFor(a, shipDate)).join(' ＋ ')})`;
-
-  markUsed('btnInvoiceCsv');
+  document.getElementById('invoiceCount').textContent = `(${invoiceRows.length} 件 → ${invoiceAccounts().map(a => invoiceFileNameFor(a, invoiceShipDate)).join(' ＋ ')})`;
   setInvoiceDownloaded(false); // プレビューを作り直したら再度ダウンロードできるように戻す
   renderInvoiceTable();
-  const sec = document.getElementById('invoiceSection');
-  sec.classList.add('visible');
-  sec.scrollIntoView({ behavior: 'smooth' });
-  return true;
 }
+document.getElementById('invoiceSoft').addEventListener('change', e => {
+  invoiceSoft = e.target.value;
+  if (invoiceRows.length) refreshInvoicePreview();
+});
 document.getElementById('btnInvoiceCsv').addEventListener('click', async () => {
   await buildInvoicePreview();
 });
@@ -2657,7 +2719,7 @@ function setInvoiceDownloaded(done) {
 
 // 必須項目が空白の行を列挙（例: "3行目: 電話番号・郵便番号"）
 function invoiceMissingList() {
-  const req = CONFIG.invoiceCsv.requiredColumns;
+  const req = invoiceFmt().requiredColumns;
   const errs = [];
   invoiceRows.forEach((rec, i) => {
     const miss = req.filter(c => !String(rec[c] ?? '').trim());
@@ -2667,22 +2729,22 @@ function invoiceMissingList() {
 }
 
 function invoiceOverLengthList() {
-  const lims = CONFIG.invoiceCsv.lengthLimits;
+  const lims = invoiceFmt().lengthLimits;
   if (!lims) return [];
   const errs = [];
   invoiceRows.forEach((rec, i) => {
     const over = Object.keys(lims).filter(c => {
-      const v = String(rec[c] ?? '').trim();
-      return v && zenkakuLen(v) > lims[c];
+      const v = invoiceValue(rec, c);
+      return v.trim() && zenkakuLen(v) > lims[c];
     });
-    if (over.length) errs.push(`${i + 1}行目: ${over.map(c => `${c}(${zenkakuLen(String(rec[c]??''))}>${lims[c]}文字)`).join('・')}`);
+    if (over.length) errs.push(`${i + 1}行目: ${over.map(c => `${c}(${zenkakuLen(invoiceValue(rec, c))}>${lims[c]}文字)`).join('・')}`);
   });
   return errs;
 }
 
 // セルの背景色とtitleを文字数制限・必須項目に合わせて算出
 function invoiceCellStyle(col, val) {
-  const cfg = CONFIG.invoiceCsv;
+  const cfg = invoiceFmt();
   const v = String(val ?? '');
   // 空白の必須項目 → 赤（修正しないと保存不可）
   if (cfg.requiredColumns.includes(col) && !v.trim()) {
@@ -2701,7 +2763,7 @@ function invoiceCellStyle(col, val) {
 
 // プレビューテーブル（全セル編集可。必須項目が空白のセルは赤、文字数超過は橙）
 function renderInvoiceTable() {
-  const cols = CONFIG.invoiceCsv.columns;
+  const cols = invoiceFmt().columns;
   const accs = invoiceAccounts();
   const showAcc = accs.length > 1 || accs[0] !== CONFIG.invoiceCsv.defaultAccount;  // ピュアライフだけの日は列を出さない
   let html = `<table class="data-table"><thead><tr><th>#</th>${showAcc ? '<th>アカウント</th>' : ''}`;
@@ -2710,7 +2772,7 @@ function renderInvoiceTable() {
   invoiceRows.forEach((rec, i) => {
     html += `<tr><td style="color:#999;">${i + 1}</td>${showAcc ? `<td style="font-weight:700;white-space:nowrap;">${escapeHtml(rec._account)}</td>` : ''}`;
     cols.forEach(c => {
-      const v = String(rec[c] ?? '');
+      const v = invoiceValue(rec, c);
       const { bg, title } = invoiceCellStyle(c, v);
       const style = bg ? ` style="background:${bg};"` : '';
       const titleAttr = title ? ` title="${escapeHtml(title)}"` : '';
@@ -2728,9 +2790,13 @@ document.getElementById('invoiceTableWrapper').addEventListener('focusout', e =>
   if (!td) return;
   const rec = invoiceRows[+td.dataset.i];
   if (!rec) return;
-  rec[td.dataset.col] = td.innerText.replace(/ /g, ' ').replace(/\n+/g, ' ').trim();
+  const text = td.innerText.replace(/ /g, ' ').replace(/\n+/g, ' ').trim();
+  if (text !== invoiceValue(rec, td.dataset.col).trim()) {  // 触っただけのセルは書き戻さない（iS-X用の全角化がiS-2側に残らないように）
+    rec[td.dataset.col] = text;
+    td.textContent = invoiceValue(rec, td.dataset.col);
+  }
   // 赤（空白）/橙（超過）/無色 を再計算
-  const { bg, title } = invoiceCellStyle(td.dataset.col, rec[td.dataset.col]);
+  const { bg, title } = invoiceCellStyle(td.dataset.col, invoiceValue(rec, td.dataset.col));
   td.style.background = bg;
   if (title) td.title = title; else td.removeAttribute('title');
 });
@@ -2759,15 +2825,16 @@ function downloadInvoiceCsv() {
     saveInvoiceCsvFile(recs, name);
     saved.push(`${name}（${recs.length}件）`);
   }
-  showToast(`送り状CSV保存: ${saved.join('、')}`, 'success');
+  showToast(`送り状CSV保存（${invoiceSoft}用）: ${saved.join('、')}`, 'success');
   setInvoiceDownloaded(true);
   return true;
 }
 function saveInvoiceCsvFile(recs, fileName) {
   const cfg = CONFIG.invoiceCsv;
   const lines = [];
-  if (cfg.includeHeader) lines.push(cfg.columns.join(','));
-  for (const rec of recs) lines.push(cfg.columns.map(c => csvField(rec[c])).join(','));
+  const { columns, fullWidthHeader } = invoiceFmt();
+  if (cfg.includeHeader) lines.push(columns.map(c => fullWidthHeader ? c.replace(/[0-9]/g, toZenkaku) : c).join(','));
+  for (const rec of recs) lines.push(columns.map(c => csvField(invoiceValue(rec, c))).join(','));
   const csvText = lines.join('\r\n') + '\r\n';
 
   // Shift-JIS（CP932）で出力（送り状ソフトがWindows用のため）
@@ -4538,7 +4605,7 @@ function isDevMode() {
     let h = '<h3>製品マスタ（荷送人・品名記事・梱包ルール）</h3>';
     h += '<p class="cfg-note">送り状CSV生成時に使用。製品名の表記ゆれ（＆/&）は自動で同一視されます。</p>';
     h += '<table class="cfg-table"><thead><tr>';
-    h += '<th>製品名</th><th>荷送人名</th><th>荷送人コード</th><th>品名記事1</th><th>品名記事2</th><th>品名記事3</th><th>まとめ梱包</th><th>まとめ梱包の品名記事2</th>';
+    h += '<th>製品名</th><th>荷送人名</th><th>荷送人コード</th><th>品名記事1</th><th>品名記事2</th><th>品名記事3</th><th>まとめ梱包</th><th>まとめ梱包の品名記事2</th><th>iS-X用の品名記事</th><th>まとめ梱包のiS-X用</th>';
     h += '</tr></thead><tbody>';
     pm.forEach(p => {
       h += '<tr>';
@@ -4551,6 +4618,7 @@ function isDevMode() {
       // マスタの生の値をそのまま表示（1=まとめない）。意味の説明は表の外に注記として出す
       h += `<td${p.まとめ梱包 > 1 ? ' class="cfg-tag orange"' : ''}>${esc(p.まとめ梱包)}</td>`;
       h += `<td>${esc(p.まとめ梱包の品名記事2 || '')}</td>`;
+      [p.iSX品名記事, p.まとめ梱包のiSX品名記事].forEach(l => { h += `<td>${(l || []).map(esc).join('<br>')}</td>`; });
       h += '</tr>';
     });
     h += '</tbody></table>';
@@ -4657,10 +4725,12 @@ function isDevMode() {
 
     h += '<h3>出力列（送り状ソフトの取込順序）</h3>';
     h += '<p class="cfg-note">必須列は青タグ、任意列はグレー。</p>';
-    const req = new Set(CONFIG.invoiceCsv.requiredColumns);
-    h += '<p>' + CONFIG.invoiceCsv.columns.map(c =>
-      req.has(c) ? `<span class="cfg-tag">${esc(c)}</span>` : `<span class="cfg-tag" style="background:#f0f0f0;color:#888">${esc(c)}</span>`
-    ).join(' ') + '</p>';
+    Object.entries(CONFIG.invoiceCsv.formats).forEach(([name, f]) => {
+      const req = new Set(f.requiredColumns);
+      h += `<p><b>${esc(name)}</b> ` + f.columns.map(c =>
+        req.has(c) ? `<span class="cfg-tag">${esc(c)}</span>` : `<span class="cfg-tag" style="background:#f0f0f0;color:#888">${esc(c)}</span>`
+      ).join(' ') + '</p>';
+    });
 
     h += '<h3>固定値マスタ</h3>';
     h += '<p class="cfg-note">全行で共通の固定値。空欄は送り状ソフト側で未使用の列。</p>';
