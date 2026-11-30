@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>製品マスタ | シーク 社内ツール</title>
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--bg:#f4f5f6;--card:#fff;--txt:#1c1f23;--sub:#666d76;--bdr:#d9dde2;--pri:#1565c0;--head:#eceff3}
+body{font:14px/1.6 -apple-system,"Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;background:var(--bg);color:var(--txt);padding:16px}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:12px}
+h1{font-size:20px}
+a{color:var(--pri)}
+nav{display:flex;flex-wrap:wrap;gap:2px;border-bottom:2px solid var(--bdr);margin-bottom:12px}
+nav button{font:inherit;padding:8px 14px;border:0;background:none;color:var(--sub);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
+nav button[aria-selected=true]{color:var(--pri);font-weight:700;border-color:var(--pri)}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px}
+.bar input[type=search],.bar select{font:inherit;padding:6px 10px;border:1px solid var(--bdr);border-radius:6px;background:var(--card);color:var(--txt)}
+.bar input[type=search]{width:min(320px,100%)}
+.scroll{overflow:auto;max-height:calc(100vh - 170px);background:var(--card);border:1px solid var(--bdr);border-radius:6px}
+table{border-collapse:separate;border-spacing:0;width:100%}
+th,td{padding:7px 10px;border-bottom:1px solid var(--bdr);text-align:left;vertical-align:top;min-width:64px}
+th{position:sticky;top:0;background:var(--head);white-space:nowrap;z-index:2}
+#products td:first-child,#products th:first-child{position:sticky;left:0;background:var(--card);min-width:150px;font-weight:700}
+#products th:first-child{z-index:3;background:var(--head)}
+#products td{white-space:nowrap}#products td:first-child{white-space:normal}#products td.memo{white-space:normal;min-width:260px}
+#products td.n{text-align:right}
+td small{display:block;color:var(--sub);font-weight:400}
+td.empty{background:#fff6e0}
+tr.end td{color:var(--sub)}
+tr.end td.empty{background:none}
+pre{font:inherit;white-space:pre}
+.md{background:var(--card);border:1px solid var(--bdr);border-radius:6px;padding:16px;overflow:auto}
+.md h2{font-size:16px;margin:18px 0 6px}.md h1{font-size:17px;margin-bottom:6px}
+.md ul{padding-left:1.4em}.md table{margin-top:8px}.md th{position:static}
+@media print{body{padding:0}nav,.bar,header a{display:none}.scroll{max-height:none;overflow:visible}}
+</style>
+</head>
+<body>
+<header><h1>製品マスタ</h1><a href="../index.html">ツール一覧</a></header>
+<nav role="tablist"></nav>
+<main></main>
+<script src="products.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const TABS = { products: '製品', shipping: '送り状の文言', cartons: 'カートン', todo: '確認待ち', history: '履歴', notes: 'メモ' };
+const small = l => l.length ? `<small>${l.map(esc).join('<br>')}</small>` : '';
+const table = (head, rows) => `<div class="scroll"><table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+// 出荷中の製品で空のままの欄は色を付ける（未確認が見えるように）
+const cell = (v, must, cls = '') => `<td class="${cls}${must && (v ?? '') === '' ? ' empty' : ''}">${esc(v)}</td>`;
+
+function products() {
+  return `<div class="bar"><input type="search" id="q" placeholder="製品名・別名・ID" aria-label="製品を探す">
+    <select id="co" aria-label="会社"><option value="">全社</option>${[...new Set(PRODUCT_MASTER.map(p => p.会社))].map(c => `<option>${esc(c)}</option>`).join('')}</select>
+    <label><input type="checkbox" id="end"> 終了品も出す</label></div>` +
+    table(['製品', '会社', '入数', '重さkg', 'まとめ', '航空機', '取扱注意', 'カートン', '出荷', '在庫ID', 'メモ', '確認'], PRODUCT_MASTER.map(p => {
+      const on = p.状態 === '出荷中';
+      return `<tr class="${on ? '' : 'end'}" data-co="${esc(p.会社)}" data-q="${esc(JSON.stringify([p.名称, p.別名, p.iS2品名, p.在庫ID, p.id]).normalize('NFKC').toLowerCase())}">
+        <td>${esc(p.名称)}${on ? '' : '（終了）'}${small(p.別名)}</td>${cell(p.会社)}${cell(p.入数, on)}${cell(p.重さkg, on, 'n')}${cell(p.まとめ, on, 'n')}${cell(p.航空機, on)}${cell(p.取扱注意)}${cell(p.カートン, on)}${cell(p.出荷, on)}${cell(p.在庫ID.join(' '), on)}${cell(p.メモ, false, 'memo')}
+        <td>${esc(p.確認.日付)}${small([p.確認.出どころ])}</td></tr>`;
+    }));
+}
+function filter() {
+  const q = $('#q').value.normalize('NFKC').toLowerCase().trim(), co = $('#co').value, end = $('#end').checked;
+  document.querySelectorAll('#products tbody tr').forEach(r => {
+    r.hidden = !((end || q || !r.classList.contains('end')) && (!co || r.dataset.co === co) && r.dataset.q.includes(q));
+  });
+}
+const lines = l => `<td><pre>${(l || []).map(esc).join('\n')}</pre></td>`;
+function shipping() {
+  return table(['製品', '荷送人', 'iS-2', 'iS-2 まとめ', 'iS-X', 'iS-X まとめ', 'ゆうパック'], SHIP_PRODUCTS.map(s => {
+    const y = s.ゆうパック, many = s.まとめ梱包 > 1;
+    return `<tr><td>${s.製品名.map(esc).join('<br>')}</td><td>${esc(s.荷送人名)}<small>${esc(s.荷送人コード)}（${esc(s.アカウント)}）</small></td>` +
+      lines([s.品名記事1, s.品名記事2, s.品名記事3]) + lines(many ? [s.品名記事1, s.まとめ梱包の品名記事2, s.品名記事3] : []) +
+      lines(s.iSX品名記事) + lines(many ? s.まとめ梱包のiSX品名記事 : []) +
+      lines(y ? [y.品名1, y.品名2, y.品名3, y.記事1, y.記事2, y.取扱注意.join('・')].filter(Boolean) : []) + '</tr>';
+  }));
+}
+const cartons = () => table(['カートン', '内寸cm', '外寸cm', 'ゆうパック', '空箱kg', '使う製品', '出どころ'], CARTON_MASTER.map(c =>
+  `<tr><td>${esc(c.名称)}</td>${cell(c.内寸cm, 1)}${cell(c.外寸cm)}${cell(c.ゆうパック)}${cell(c.空箱kg)}<td>${PRODUCT_MASTER.filter(p => p.カートン === c.名称 && p.状態 === '出荷中').map(p => esc(p.名称)).join('<br>')}</td>${cell(c.出どころ)}</tr>`));
+
+// shortcut: 見出し・箇条書き・表・段落だけのMarkdown。ほかの書き方を使うようになったら広げる
+function md(src) {
+  const out = [], L = src.split(/\r?\n/);
+  for (let i = 0; i < L.length; i++) {
+    const h = L[i].match(/^(#+) (.*)/);
+    if (h) out.push(`<h${Math.min(h[1].length, 6)}>${esc(h[2])}</h${Math.min(h[1].length, 6)}>`);
+    else if (L[i].startsWith('- ')) { const s = i; while ((L[i + 1] || '').startsWith('- ')) i++; out.push(`<ul>${L.slice(s, i + 1).map(x => `<li>${esc(x.slice(2))}</li>`).join('')}</ul>`); }
+    else if (L[i].startsWith('|')) {
+      const s = i; while ((L[i + 1] || '').startsWith('|')) i++;
+      const rows = L.slice(s, i + 1).map(x => x.replace(/^\||\|\s*$/g, '').split('|').map(c => esc(c.trim())));
+      out.push(`<table><thead><tr>${rows[0].map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.slice(2).map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
+    } else if (L[i].trim()) out.push(`<p>${esc(L[i])}</p>`);
+  }
+  return out.join('');
+}
+async function show() {
+  const t = TABS[location.hash.slice(1)] ? location.hash.slice(1) : 'products', main = $('main');
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
+  main.id = t;
+  if (t === 'products') { main.innerHTML = products(); ['q', 'co', 'end'].forEach(id => $('#' + id).oninput = filter); filter(); }
+  else if (t === 'shipping') main.innerHTML = shipping();
+  else if (t === 'cartons') main.innerHTML = cartons();
+  else {
+    main.innerHTML = '';
+    const r = await fetch(t + '.md', { cache: 'no-cache' }).catch(() => null);
+    if (main.id === t) main.innerHTML = `<div class="md">${r && r.ok ? md(await r.text()) : '読み込めませんでした。ページを開き直してください。'}</div>`;
+  }
+}
+$('nav').innerHTML = Object.entries(TABS).map(([k, v]) => `<button role="tab" data-t="${k}">${v}</button>`).join('');
+$('nav').onclick = e => { if (e.target.dataset.t) location.hash = e.target.dataset.t; };
+addEventListener('hashchange', show);
+show();
+</script>
+</body>
+</html>
