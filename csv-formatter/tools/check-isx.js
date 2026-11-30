@@ -2,7 +2,8 @@
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const src = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 const start = src.indexOf('const CONFIG = {');
-const cfg = new Function(src.slice(start, src.indexOf('\n};', start) + 3) + '\nreturn CONFIG;')().invoiceCsv;
+const master = fs.readFileSync(path.join(__dirname, '../../master/products.js'), 'utf8');
+const cfg = new Function(master + '\n' + src.slice(start, src.indexOf('\n};', start) + 3) + '\nreturn CONFIG;')().invoiceCsv;
 const bytes = s => [...s].reduce((n, c) => n + (/[\x00-\x7F｡-ﾟ]/.test(c) ? 1 : 2), 0);
 
 assert.equal(cfg.formats['iS-2'].columns.length, 26);
