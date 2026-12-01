@@ -27,12 +27,12 @@ if (is2) for (const p of P) for (const name of p.iS2品名) {
   const kg = [...new Set(lines.map(l => +l.split('=')[1]))];
   if (p.重さkg != null && !kg.includes(Math.ceil(p.重さkg))) gaps.push(`重量印字の一覧: ${name} は ${kg.join('/') || '登録なし'}、マスタは ${p.重さkg}kg`);
 }
-const alrit = read(path.join(dir, '../../seek-private/tampermonkey/alrit-mail-highlight.user.js'));
+const alrit = read(path.join(dir, '../../tampermonkey/alrit-mail-highlight.user.js'));
 if (alrit) {
   const bd = new Function('return ' + alrit.match(/const BD_BUNDLE = (\{.*?\})/)[1])();
   for (const s of S) for (const n of s.製品名) if ((bd[norm(n)] || 1) !== s.まとめ梱包) gaps.push(`Alritの内訳確認: ${n} は まとめ${bd[norm(n)] || 1}、マスタは ${s.まとめ梱包}`);
 }
-const seed = read(path.join(dir, '../../seek-private/inventory/seed.json'));
+const seed = read(path.join(dir, '../../inventory/seed.json'));
 if (seed) {
   const known = new Set(P.flatMap(p => p.在庫ID)), ids = JSON.parse(seed).products;
   for (const x of ids) if (!x.isWarehouse && !known.has(x._id)) gaps.push(`在庫: ${x._id} ${x.name} がマスタに無い`);
