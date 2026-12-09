@@ -72,6 +72,14 @@ select{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 .hb{display:inline-block;margin-left:3px;padding:0 5px;border-radius:3px;font-size:10px;font-weight:700;vertical-align:middle}
 .hb.h{background:#fee2e2;color:#dc2626}.hb.w{background:#fef3c7;color:#b45309}
 .ld{text-align:center;padding:16px;color:var(--sub);font-size:13px}
+/* 運賃の目安 */
+input[type="number"]{width:100%;padding:10px 12px;border:1.5px solid var(--bdr);border-radius:7px;font-size:16px}
+.ft{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}
+.ft td{padding:8px 4px;border-top:1px solid var(--bdr);vertical-align:top}
+.ft td.y{text-align:right;font-weight:800;font-size:18px;white-space:nowrap}
+.ft tr.best td.y{color:var(--pri)}
+.ft small{display:block;font-size:11px;color:var(--sub);font-weight:400}
+.fn{font-size:11px;color:var(--sub);margin-top:8px;line-height:1.6}
 </style>
 </head>
 <body>
@@ -111,8 +119,17 @@ select{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
  <div class="alt" id="ysea"></div>
  <div class="rn" id="yni">ゆうパックは土日祝も配達します</div>
 </div>
+<div class="c hide" id="fc">
+ <div class="rc-title">運賃の目安</div>
+ <div class="r"><div><label>製品</label><select id="fp"></select></div></div>
+ <div class="r"><div><label>ケース数</label><input type="number" id="fq" value="1" min="1" inputmode="numeric"></div><div><label>ゆうパックのサイズ</label><select id="fs"></select></div></div>
+ <table class="ft" id="ft"></table>
+ <div class="fn">福山通運は法人宛のみ（個人宅・離島・別途手数料地域は別料金）。ピュアライフ・エコレイズの料金表で計算（シークのアカウントは数％高い）。ゆうパックは1ケース1個・割引なしで計算。</div>
+</div>
 </div>
 <script src="leadtime-data.js"></script>
+<script src="shipping-fare.js"></script>
+<script src="master/products.js"></script>
 <script>
 const D=LEADTIME;  // データは leadtime-data.js が正本
 const P=D.p,R=D.d;
@@ -337,6 +354,39 @@ function calc(){
   ys2.innerHTML='航空機搭載不可の製品（船便） → <b>'+(sd2.getMonth()+1)+'/'+sd2.getDate()+'('+dw(fm(sd2))+')</b>（出荷日+'+sea+'日）';}
  else ys2.textContent='航空機搭載不可の製品も同じ日数';
 }
+
+// ══ 運賃の目安（表は shipping-fare.js、重さ・まとめ・箱は master/products.js） ══
+const FP=PRODUCT_MASTER.filter(p=>p.状態==='出荷中'&&p.重さkg),fp=$('fp'),fq=$('fq'),fs=$('fs');
+FP.forEach((p,i)=>fp.add(new Option(p.名称+'（'+p.重さkg+'kg）',i)));
+YUPACK_FARE.size.forEach(z=>fs.add(new Option(z+'サイズ',z)));
+const YR={'北海道':'北海道','沖縄県':'沖縄','静岡県':'静岡県内'};
+'青森県 岩手県 宮城県 秋田県 山形県 福島県'.split(' ').forEach(k=>YR[k]='東北');
+'鳥取県 島根県 岡山県 広島県 山口県 徳島県 香川県 愛媛県 高知県'.split(' ').forEach(k=>YR[k]='中国・四国');
+'福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県'.split(' ').forEach(k=>YR[k]='九州');
+const yen=n=>n.toLocaleString()+'円';
+// 製品を選び直したら、箱のゆうパックサイズ（「80と100の境目」などは大きい方）を初期値にする
+function fSize(){const c=CARTON_MASTER.find(c=>c.名称===FP[fp.value].カートン),z=c&&(c.ゆうパック.match(/\d+/g)||[]).map(Number).filter(n=>YUPACK_FARE.size.includes(n));fs.value=z&&z.length?Math.max(...z):100;fare()}
+function fare(){
+ const pn=P[sp.value];if(!pn){$('fc').classList.add('hide');return}
+ $('fc').classList.remove('hide');
+ const p=FP[fp.value],n=Math.max(1,parseInt(fq.value)||1),kg=p.重さkg;
+ // 福山: 1個30kgまでは都道府県別×個数。まとめ2以上で2ケース30kg以内なら2ケース1梱包（余りは単体）
+ const f=FUKUYAMA_FARE.料金[pn],per=w=>f[FUKUYAMA_FARE.kg.findIndex(k=>w<=k)];
+ let fh,ft=null;
+ if(!f)fh='<td>福山通運</td><td class="y">対象外<small>料金表にない</small></td>';
+ else if(kg>30)fh='<td>福山通運</td><td class="y">―<small>1個31kg以上は距離別</small></td>';
+ else{const two=p.まとめ>=2&&kg*2<=30,pk=two?Math.floor(n/2):0,one=n-pk*2;
+  const net=pk*(pk?per(kg*2):0)+one*per(kg);ft=Math.round(net*1.1);
+  fh='<td>福山通運<small>'+(pk?'2ケース1梱包×'+pk+(one?'＋単体×'+one:''):'1ケース1個×'+n)+'（'+(pk+one)+'個口）</small></td><td class="y">'+yen(ft)+'<small>税込（税抜'+yen(net)+'）</small></td>';}
+ const yp=YUPACK_FARE.料金[YR[pn]||'関東・信越・北陸・東海・近畿'][YUPACK_FARE.size.indexOf(+fs.value)];
+ let yt=null,yh;
+ if(kg>25)yh='<td>ゆうパック</td><td class="y">―<small>25kg超は重量ゆうパック</small></td>';
+ else{yt=yp*n;yh='<td>ゆうパック<small>'+fs.value+'サイズ '+yen(yp)+'×'+n+'個</small></td><td class="y">'+yen(yt)+'<small>税込</small></td>';}
+ const b=ft!==null&&yt!==null?(ft<=yt?'f':'y'):'';
+ $('ft').innerHTML='<tr'+(b==='f'?' class="best"':'')+'>'+fh+'</tr><tr'+(b==='y'?' class="best"':'')+'>'+yh+'</tr>';
+}
+fp.addEventListener('change',fSize);fq.addEventListener('input',fare);fs.addEventListener('change',fare);sp.addEventListener('change',fare);
+fp.value=FP.findIndex(p=>p.id==='drainger');fSize();
 
 init();
 </script>
