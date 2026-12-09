@@ -10,7 +10,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#f5f4f0;--card:#fff;--pri:#2d5016;--pri2:#4a7c28;--txt:#1a1a1a;--sub:#777;--bdr:#e0ddd8;--rad:10px;--sh:0 1px 6px rgba(0,0,0,.07)}
 body{font-family:-apple-system,"Hiragino Kaku Gothic ProN","Hiragino Sans",Meiryo,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;padding:12px 12px calc(64px + env(safe-area-inset-bottom))}
-.w{max-width:440px;margin:0 auto}
+.w{max-width:640px;margin:0 auto}
 h1{font-size:17px;font-weight:700;color:var(--pri);text-align:center;margin-bottom:14px}
 h1 small{display:block;font-size:11px;color:var(--sub);font-weight:400;margin-top:2px}
 .c{background:var(--card);border-radius:var(--rad);padding:14px;box-shadow:var(--sh);margin-bottom:10px}
@@ -25,7 +25,7 @@ select{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/s
 .hide{display:none}
 .rc-title{font-size:14px;font-weight:700;color:var(--pri);text-align:center;margin-bottom:12px;letter-spacing:.08em}
 /* タイムライン: 中央寄せ */
-.tl{display:flex;align-items:stretch;gap:4px;padding:4px 0 10px;overflow-x:auto;justify-content:center}
+.tl{display:flex;align-items:stretch;gap:4px;padding:4px 0 10px;overflow-x:auto;justify-content:safe center}
 .tl-day{flex:0 0 auto;min-width:54px;text-align:center;padding:8px 5px 6px;border-radius:8px;position:relative}
 .tl-day.biz{background:#f0fdf4}
 .tl-day.off{background:#f1f5f9}
@@ -364,6 +364,8 @@ const YR={'北海道':'北海道','沖縄県':'沖縄','静岡県':'静岡県内
 '鳥取県 島根県 岡山県 広島県 山口県 徳島県 香川県 愛媛県 高知県'.split(' ').forEach(k=>YR[k]='中国・四国');
 '福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県'.split(' ').forEach(k=>YR[k]='九州');
 const yen=n=>n.toLocaleString()+'円';
+// 選んだ市区郡（例外地区を含む）の別途手数料地域。加算額は福山に未確認なので名前だけ出す
+function feeArea(){const ms=R.filter(r=>r[0]==sp.value&&r[1]===sc.value&&r[4]==='別途手数料地域');return ms.length?ms.map(r=>r[3]||r[1]).join('、'):''}
 // 製品を選び直したら、箱のゆうパックサイズ（「80と100の境目」などは大きい方）を初期値にする
 function fSize(){const c=CARTON_MASTER.find(c=>c.名称===FP[fp.value].カートン),z=c&&(c.ゆうパック.match(/\d+/g)||[]).map(Number).filter(n=>YUPACK_FARE.size.includes(n));fs.value=z&&z.length?Math.max(...z):100;fare()}
 function fare(){
@@ -373,11 +375,11 @@ function fare(){
  // 福山: 1個30kgまでは都道府県別×個数。まとめ2以上で2ケース30kg以内なら2ケース1梱包（余りは単体）
  const f=FUKUYAMA_FARE.料金[pn],per=w=>f[FUKUYAMA_FARE.kg.findIndex(k=>w<=k)];
  let fh,ft=null;
- if(!f)fh='<td>福山通運</td><td class="y">対象外<small>料金表にない</small></td>';
+ if(!f)fh='<td>福山通運<small>沖縄県は全域が別途手数料地域</small></td><td class="y">別途手数料<small>料金表になく金額は未確認</small></td>';
  else if(kg>30)fh='<td>福山通運</td><td class="y">―<small>1個31kg以上は距離別</small></td>';
  else{const two=p.まとめ>=2&&kg*2<=30,pk=two?Math.floor(n/2):0,one=n-pk*2;
   const net=pk*(pk?per(kg*2):0)+one*per(kg);ft=Math.round(net*1.1);
-  fh='<td>福山通運<small>'+(pk?'2ケース1梱包×'+pk+(one?'＋単体×'+one:''):'1ケース1個×'+n)+'（'+(pk+one)+'個口）</small></td><td class="y">'+yen(ft)+'<small>税込（税抜'+yen(net)+'）</small></td>';}
+  fh='<td>福山通運<small>'+(feeArea()?'<b style="color:#c2410c">'+feeArea()+'は別途手数料地域（加算額は未確認）</b><br>':'')+(pk?'2ケース1梱包×'+pk+(one?'＋単体×'+one:''):'1ケース1個×'+n)+'（'+(pk+one)+'個口）</small></td><td class="y">'+yen(ft)+'<small>税込（税抜'+yen(net)+'）</small></td>';}
  const yp=YUPACK_FARE.料金[YR[pn]||'関東・信越・北陸・東海・近畿'][YUPACK_FARE.size.indexOf(+fs.value)];
  let yt=null,yh;
  if(kg>25)yh='<td>ゆうパック</td><td class="y">―<small>25kg超は重量ゆうパック</small></td>';
@@ -385,7 +387,7 @@ function fare(){
  const b=ft!==null&&yt!==null?(ft<=yt?'f':'y'):'';
  $('ft').innerHTML='<tr'+(b==='f'?' class="best"':'')+'>'+fh+'</tr><tr'+(b==='y'?' class="best"':'')+'>'+yh+'</tr>';
 }
-fp.addEventListener('change',fSize);fq.addEventListener('input',fare);fs.addEventListener('change',fare);sp.addEventListener('change',fare);
+fp.addEventListener('change',fSize);fq.addEventListener('input',fare);fs.addEventListener('change',fare);sp.addEventListener('change',fare);sc.addEventListener('change',fare);
 fp.value=FP.findIndex(p=>p.id==='drainger');fSize();
 
 init();
