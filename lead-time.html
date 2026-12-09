@@ -80,6 +80,7 @@ input[type="number"]{width:100%;padding:10px 12px;border:1.5px solid var(--bdr);
 .ft td.y{text-align:right;font-weight:800;font-size:18px;white-space:nowrap}
 .ft tr.best td.y{color:var(--pri)}
 .ft small{display:block;font-size:11px;color:var(--sub);font-weight:400}
+.ver{font-size:11px;color:var(--sub);text-align:center;line-height:1.7;margin-top:14px}
 .fn{font-size:11px;color:var(--sub);margin-top:8px;line-height:1.6}
 </style>
 </head>
@@ -128,6 +129,7 @@ input[type="number"]{width:100%;padding:10px 12px;border:1.5px solid var(--bdr);
  <div class="fn">福山通運は法人宛のみ（個人宅・離島・別途手数料地域は別料金）。ピュアライフ・エコレイズの料金表で計算（シークのアカウントは数％高い）。ゆうパックは1ケース1個・割引なしで計算。</div>
 </div>
 </div>
+<div class="ver" id="ver"></div>
 <script src="leadtime-data.js"></script>
 <script src="shipping-fare.js"></script>
 <script src="master/products.js"></script>
@@ -390,6 +392,10 @@ function fare(){
 }
 fp.addEventListener('change',fSize);fq.addEventListener('input',fare);fs.addEventListener('change',fare);sp.addEventListener('change',fare);sc.addEventListener('change',fare);
 fp.value=FP.findIndex(p=>p.id==='drainger');fSize();
+
+// 版 = 最終更新の日時。直したら必ず上げる
+const VERSION='2026-12-09 09:45';
+$('ver').innerHTML='版 '+VERSION+'<br>運賃: 福山通運 '+FUKUYAMA_FARE.at+'・ゆうパック '+YUPACK_FARE.at+'時点<br>日数: 福山通運 表の時点は未記録・ゆうパック '+YUPACK_LEADTIME.at+'取得';
 
 init();
 </script>
