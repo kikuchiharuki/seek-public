@@ -15,7 +15,6 @@ button:hover{border-color:var(--pri)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 #ym{font-size:20px;font-weight:700;min-width:7.5em;text-align:center}
 #print{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:700}
-#clear{margin-left:auto;color:#c62828}
 details{background:var(--card);border:1px solid var(--bdr);border-radius:6px;padding:10px 14px;margin-bottom:12px}
 summary{cursor:pointer;font-weight:700}
 .staff{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
@@ -27,7 +26,7 @@ summary{cursor:pointer;font-weight:700}
 .wd input:focus-visible+span{outline:2px solid var(--pri)}
 .staff button{margin-left:6px;padding:4px 10px;color:var(--sub)}
 #add{margin-top:10px}
-.hint{color:var(--sub);margin-bottom:8px}
+.hint{color:#e00;font-weight:700;margin-bottom:8px}
 .page{background:var(--card);border:1px solid var(--bdr);border-radius:6px;padding:12px;margin-bottom:16px;overflow-x:auto}
 .page h2{font-size:18px;margin-bottom:6px}
 .cal{border-collapse:collapse;table-layout:fixed;width:100%;min-width:680px}
@@ -69,7 +68,6 @@ summary{cursor:pointer;font-weight:700}
  <span id="ym"></span>
  <button type="button" id="next" aria-label="次の月">▶</button>
  <button type="button" id="print">印刷</button>
- <button type="button" id="clear">全削除</button>
 </div>
 <details class="noprint" id="set">
  <summary>名前と、毎週決まった休みの曜日</summary>
@@ -133,7 +131,7 @@ function renderStaff() {
   $('staff').replaceChildren(...S.staff.map((p, i) => {
     const row = document.createElement('div');
     row.className = 'staff';
-    row.innerHTML = `<input type="text" placeholder="名前" aria-label="${i + 1}行目の名前">${[...WD].map((w, n) =>
+    row.innerHTML = `<input type="text" placeholder="名前" aria-label="${i + 1}行目の名前">${[...WD].map((w, n) => n % 6 === 0 ? '' :
       `<label class="wd"><input type="checkbox" value="${n}" aria-label="${w}曜は休み"><span>${w}</span></label>`).join('')}<button type="button">削除</button>`;
     const nm = row.firstChild;
     nm.value = p.name;
@@ -163,12 +161,6 @@ const go = n => { m += n; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; 
 $('prev').onclick = () => go(-1);
 $('next').onclick = () => go(1);
 $('print').onclick = () => print();
-$('clear').onclick = () => {
-  if (!confirm(`${y}年${m}月に手で入れた文字をすべて消します。\n名前・決まった休み・会社の休みは残ります。`)) return;
-  const ym = `|${y}-${pad(m)}-`;
-  for (const c in S.cells) if (c.includes(ym)) delete S.cells[c];
-  save(); render();
-};
 $('add').onclick = () => { S.staff.push(blank()); save(); renderStaff(); render(); $('staff').lastChild.firstChild.focus(); };
 
 $('set').open = !S.staff.some(p => p.name);
