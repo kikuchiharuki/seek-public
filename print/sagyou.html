@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>作業数報告 | シーク 社内ツール</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20100%20100%22%3E%3Crect%20width=%22100%22%20height=%22100%22%20fill=%22%231565C0%22/%3E%3Cg%20transform=%22translate(50%2050)%20scale(0.04276%20-0.04276)%20translate(-672.5%20-705.0)%22%3E%3Cpath%20d=%22M1286%20406Q1286%20199%201132.5%2089.5Q979%20-20%20682%20-20Q411%20-20%20257.0%2076.0Q103%20172%2059%20367L344%20414Q373%20302%20457.0%20251.5Q541%20201%20690%20201Q999%20201%20999%20389Q999%20449%20963.5%20488.0Q928%20527%20863.5%20553.0Q799%20579%20616%20616Q458%20653%20396.0%20675.5Q334%20698%20284.0%20728.5Q234%20759%20199.0%20802.0Q164%20845%20144.5%20903.0Q125%20961%20125%201036Q125%201227%20268.5%201328.5Q412%201430%20686%201430Q948%201430%201079.5%201348.0Q1211%201266%201249%201077L963%201038Q941%201129%20873.5%201175.0Q806%201221%20680%201221Q412%201221%20412%201053Q412%20998%20440.5%20963.0Q469%20928%20525.0%20903.5Q581%20879%20752%20842Q955%20799%201042.5%20762.5Q1130%20726%201181.0%20677.5Q1232%20629%201259.0%20561.5Q1286%20494%201286%20406Z%22%20fill=%22%23fff%22/%3E%3C/g%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Hiragino Kaku Gothic ProN","Hiragino Sans",Meiryo,sans-serif;background:#f0ede8;color:#000;padding:16px}
+.bar{display:flex;gap:10px;justify-content:center;margin-bottom:12px}
+.bar a,.bar button{font:inherit;font-size:14px;padding:8px 18px;border-radius:6px;border:1px solid #bbb;background:#fff;color:#333;text-decoration:none;cursor:pointer}
+#print{background:#2a6b3a;border-color:#2a6b3a;color:#fff;font-weight:700}
+.wrap{overflow:auto}
+.sheet{width:297mm;height:210mm;margin:0 auto;background:#fff;box-shadow:0 4px 20px rgba(0,0,0,.13);padding:6mm 8mm;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr)}
+.card{padding:4mm 5mm;border-right:1px dashed #999;border-bottom:1px dashed #999;outline:none;display:flex;flex-direction:column;font-weight:700}
+.card:nth-child(3n){border-right:none}
+.card:nth-child(n+4){border-bottom:none}
+.card:focus{background:#fffbe6}
+.date{text-align:center;font-size:15pt;margin-bottom:1.5mm;white-space:pre}
+.box{border:1px solid #000}
+.box .r1{display:flex;justify-content:space-between;padding:1mm 1.5mm;min-height:13mm;border-bottom:1px dashed #000;font-size:10.5pt}
+.unit{align-self:flex-end;border:1px solid #000;border-top:none;border-bottom:none;border-radius:3mm;padding:0.5mm 1.5mm 0.5mm 12mm;font:400 11pt/1.2 serif;text-align:right;margin-top:1mm}
+.box .r2{padding:1mm 1.5mm;font-size:10.5pt}
+.rows{margin-top:3mm;font-size:13pt;line-height:8.5mm}
+.rows div{display:flex;white-space:pre}
+.rows .k{width:17mm;text-align:right}
+.rows .v{flex:1;padding-left:20mm}
+.foot{margin-top:auto;text-align:right;font-size:11pt;white-space:pre}
+@page{size:A4 landscape;margin:0}
+@media print{
+ body{background:none;padding:0}
+ .bar{display:none}
+ .sheet{box-shadow:none;margin:0}
+ .card:focus{background:none}
+}
+</style>
+</head>
+<body>
+<div class="bar">
+ <a href="index.html">← 各種プリント</a>
+ <button id="print" onclick="print()">印刷</button>
+</div>
+<div class="wrap"><div class="sheet" id="sheet">
+ <div class="card" contenteditable="true">
+  <div class="date">月　　　日（　　）</div>
+  <div class="box">
+   <div class="r1"><span>製品:</span><span class="unit">g<br>ml</span></div>
+   <div class="r2">Lot number：</div>
+  </div>
+  <div class="rows">
+   <div><span class="k">充填：</span></div>
+   <div><span class="k">印字：</span></div>
+   <div><span class="k">：</span></div>
+   <div><span class="k">：</span></div>
+   <div><span class="k">梱包：</span><span class="v">c/s (　　　　個)</span></div>
+   <div><span class="k">：</span></div>
+  </div>
+  <div class="foot">【 ＿＿＿時間　＿＿＿人】</div>
+ </div>
+</div></div>
+<script>
+// 1枚目を元に6面へ複製。どれかを書き換えると他の5面も同じになる（保存はしない＝開き直すと既定に戻る）
+const sheet=document.getElementById('sheet'),first=sheet.firstElementChild;
+for(let i=0;i<5;i++)sheet.appendChild(first.cloneNode(true));
+sheet.addEventListener('input',e=>{const src=e.target.closest('.card');for(const c of sheet.children)if(c!==src)c.innerHTML=src.innerHTML});
+</script>
+</body>
+</html>
