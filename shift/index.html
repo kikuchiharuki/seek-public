@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>シフト表 | シーク 社内ツール</title>
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--bg:#f4f5f6;--card:#fff;--txt:#1c1f23;--sub:#666d76;--bdr:#d9dde2;--pri:#1565c0;--off:#ffe6ff;--sat:#ddebf7;--rh:22mm}
+body{font:14px/1.5 -apple-system,"Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;background:var(--bg);color:var(--txt);padding:16px}
+a{color:var(--pri)}
+button{font:inherit;padding:6px 14px;border:1px solid var(--bdr);border-radius:6px;background:var(--card);color:var(--txt);cursor:pointer}
+button:hover{border-color:var(--pri)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+#ym{font-size:20px;font-weight:700;min-width:7.5em;text-align:center}
+#print{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:700}
+#clear{margin-left:auto;color:#c62828}
+details{background:var(--card);border:1px solid var(--bdr);border-radius:6px;padding:10px 14px;margin-bottom:12px}
+summary{cursor:pointer;font-weight:700}
+.staff{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.staff input[type=text]{font:inherit;padding:5px 8px;border:1px solid var(--bdr);border-radius:6px;width:10em;margin-right:6px}
+.wd{position:relative;padding:4px 8px;border:1px solid var(--bdr);border-radius:4px;cursor:pointer;user-select:none}
+.wd input{position:absolute;opacity:0;pointer-events:none}
+.wd:has(:checked){background:#ffccff;border-color:#e00;color:#e00;font-weight:700}
+.wd:has(:focus-visible){outline:2px solid var(--pri)}
+.staff button{margin-left:6px;padding:4px 10px;color:var(--sub)}
+#add{margin-top:10px}
+.hint{color:var(--sub);margin-bottom:8px}
+.page{background:var(--card);border:1px solid var(--bdr);border-radius:6px;padding:12px;margin-bottom:16px;overflow-x:auto}
+.page h2{font-size:18px;margin-bottom:6px}
+.cal{border-collapse:collapse;table-layout:fixed;width:100%;min-width:680px}
+.cal th,.cal td{border:1px solid #777;text-align:center;padding:0}
+.cal col.nm{width:7.5em}
+.cal thead th{font-weight:400;font-size:12px;line-height:1.25}
+.cal thead button{all:unset;display:block;width:100%;padding:3px 0;cursor:pointer}
+.cal thead button:focus-visible{outline:2px solid var(--pri)}
+.cal thead b{display:block;font-size:15px}
+.cal tbody tr{height:40px}
+.cal tbody th{font-size:15px;text-align:left;padding:0 6px;white-space:nowrap;overflow:hidden}
+.cal input{display:block;width:100%;height:100%;min-height:38px;border:0;background:transparent;color:inherit;font:inherit;font-size:14px;text-align:center;padding:0}
+.cal .sat{background:var(--sat)}
+.cal .off{background:var(--off)}
+.cal td.k{background:#ffccff;color:#e00;font-weight:700}
+@page{size:A4 portrait;margin:10mm}
+@media print{
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body{background:#fff;padding:0}
+ .noprint{display:none!important}
+ .page{border:0;border-radius:0;padding:0;margin:0;overflow:visible;break-after:page}
+ .page:last-child{break-after:auto}
+ .page h2{font-size:16pt;margin-bottom:3mm}
+ .cal{min-width:0}
+ .cal col.nm{width:28mm}
+ .cal thead th{font-size:9pt}
+ .cal thead b{font-size:12pt}
+ .cal tbody tr{height:var(--rh)}
+ .cal tbody th{font-size:12pt}
+ .cal input{font-size:12pt}
+}
+</style>
+<script src="holidays.js"></script>
+</head>
+<body>
+<div class="bar noprint">
+ <a href="../index.html">‹ 社内ツール</a>
+ <button type="button" id="prev" aria-label="前の月">◀</button>
+ <span id="ym"></span>
+ <button type="button" id="next" aria-label="次の月">▶</button>
+ <button type="button" id="print">印刷</button>
+ <button type="button" id="clear">全削除</button>
+</div>
+<details class="noprint" id="set">
+ <summary>名前と、毎週決まった休みの曜日</summary>
+ <div id="staff"></div>
+ <button type="button" id="add">＋ 行を追加</button>
+</details>
+<p class="hint noprint">日付を押すと会社の休み（お盆・年末年始など）として色が付きます。もう一度押すと戻ります。</p>
+<div id="pages"></div>
+<script>
+// 保存先はこのブラウザだけ（公開リポジトリなので名前はコードに書かない）
+const KEY = 'seek-shift-v1', WD = '日月火水木金土';
+const $ = id => document.getElementById(id);
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const blank = () => ({ id: newId(), name: '', wd: [] });
+// staff: 印刷する順の行 / cells: 「行id|日付」→手入力 / off: 会社の休みの日付
+const S = JSON.parse(localStorage.getItem(KEY) || 'null') || { staff: Array.from({ length: 8 }, blank), cells: {}, off: {} };
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+const pad = n => String(n).padStart(2, '0');
+const hols = {};
+const isHol = (y, k) => (hols[y] ||= jpHolidays(y)).has(k);
+
+// 開いたときは翌月（月末前に翌月分を印刷する前提）
+let y = new Date().getFullYear(), m = new Date().getMonth() + 2;
+if (m > 12) { m = 1; y++; }
+
+const mark = inp => inp.parentNode.classList.toggle('k', inp.value.includes('休'));
+
+function page(half) {
+  const sec = document.createElement('section');
+  sec.className = 'page';
+  sec.innerHTML = `<h2></h2><table class="cal"><colgroup><col class="nm">${half.map(() => '<col>').join('')}</colgroup>
+<thead><tr><th>氏名</th>${half.map(x => `<th class="${x.cls}"><button type="button" data-k="${x.k}"><b>${x.d}</b>${WD[x.w]}</button></th>`).join('')}</tr></thead>
+<tbody>${S.staff.map(() => `<tr><th></th>${half.map(x => `<td class="${x.cls}"><input></td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  sec.querySelector('h2').textContent = `シフト表　${y}年${m}月度`;
+  sec.querySelectorAll('tbody tr').forEach((tr, i) => {
+    const p = S.staff[i];
+    tr.firstChild.textContent = p.name;
+    tr.querySelectorAll('input').forEach((inp, j) => {
+      const x = half[j], c = p.id + '|' + x.k;
+      inp.dataset.c = c;
+      inp.value = c in S.cells ? S.cells[c] : p.wd.includes(x.w) ? '休み' : '';
+      inp.setAttribute('aria-label', `${p.name || (i + 1) + '行目'} ${x.d}日`);
+      mark(inp);
+    });
+  });
+  return sec;
+}
+
+function render() {
+  $('ym').textContent = `${y}年${m}月`;
+  const days = Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => {
+    const d = i + 1, k = `${y}-${pad(m)}-${pad(d)}`, w = new Date(y, m - 1, d).getDay();
+    return { d, k, w, cls: w === 0 || isHol(y, k) || S.off[k] ? 'off' : w === 6 ? 'sat' : '' };
+  });
+  // 印刷で人数が増えても1枚に収まる行の高さ
+  document.body.style.setProperty('--rh', Math.min(25, 230 / Math.max(S.staff.length, 1)) + 'mm');
+  $('pages').replaceChildren(page(days.slice(0, 15)), page(days.slice(15)));
+}
+
+function renderStaff() {
+  $('staff').replaceChildren(...S.staff.map((p, i) => {
+    const row = document.createElement('div');
+    row.className = 'staff';
+    row.innerHTML = `<input type="text" placeholder="名前" aria-label="${i + 1}行目の名前">${[...WD].map((w, n) =>
+      `<label class="wd"><input type="checkbox" value="${n}" aria-label="${w}曜は休み">${w}</label>`).join('')}<button type="button">削除</button>`;
+    const nm = row.firstChild;
+    nm.value = p.name;
+    nm.oninput = () => { p.name = nm.value; save(); render(); };
+    row.querySelectorAll('.wd input').forEach(c => {
+      c.checked = p.wd.includes(+c.value);
+      c.onchange = () => { p.wd = [...row.querySelectorAll('.wd input:checked')].map(c => +c.value); save(); render(); };
+    });
+    row.querySelector('button').onclick = () => {
+      if (p.name && !confirm(`「${p.name}」の行を消しますか？`)) return;
+      S.staff.splice(S.staff.indexOf(p), 1);
+      for (const c in S.cells) if (c.startsWith(p.id + '|')) delete S.cells[c];
+      save(); renderStaff(); render();
+    };
+    return row;
+  }));
+}
+
+$('pages').addEventListener('input', e => { S.cells[e.target.dataset.c] = e.target.value; mark(e.target); save(); });
+$('pages').addEventListener('click', e => {
+  const k = e.target.closest('button[data-k]')?.dataset.k;
+  if (!k) return;
+  if (S.off[k]) delete S.off[k]; else S.off[k] = 1;
+  save(); render();
+});
+const go = n => { m += n; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } render(); };
+$('prev').onclick = () => go(-1);
+$('next').onclick = () => go(1);
+$('print').onclick = () => print();
+$('clear').onclick = () => {
+  if (!confirm(`${y}年${m}月に手で入れた文字をすべて消します。\n名前・決まった休み・会社の休みは残ります。`)) return;
+  const ym = `|${y}-${pad(m)}-`;
+  for (const c in S.cells) if (c.includes(ym)) delete S.cells[c];
+  save(); render();
+};
+$('add').onclick = () => { S.staff.push(blank()); save(); renderStaff(); render(); $('staff').lastChild.firstChild.focus(); };
+
+$('set').open = !S.staff.some(p => p.name);
+renderStaff();
+render();
+</script>
+</body>
+</html>

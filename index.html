@@ -10,11 +10,12 @@
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#f5f4f0;--card:#fff;--pri:#2d5016;--pri2:#4a7c28;--txt:#1a1a1a;--sub:#888;--bdr:#e0ddd8;--rad:12px;--sh:0 2px 8px rgba(0,0,0,.06)}
 body{font-family:-apple-system,"Hiragino Kaku Gothic ProN","Hiragino Sans",Meiryo,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;padding:20px 16px}
-.w{max-width:440px;margin:0 auto}
+.w{max-width:900px;margin:0 auto}
 header{text-align:center;margin-bottom:28px}
 h1{font-size:20px;font-weight:800;color:var(--pri);letter-spacing:.06em}
 h1 small{display:block;font-size:12px;font-weight:400;color:var(--sub);margin-top:4px;letter-spacing:0}
-.tools{display:flex;flex-direction:column;gap:10px}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:640px){.tools{grid-template-columns:1fr}}
 a.tool{display:block;background:var(--card);border-radius:var(--rad);padding:18px 18px;box-shadow:var(--sh);text-decoration:none;color:var(--txt);transition:transform .12s,box-shadow .12s;border:1.5px solid transparent}
 a.tool:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.1);border-color:var(--pri2)}
 a.tool:active{transform:translateY(0)}
@@ -59,6 +60,11 @@ footer{text-align:center;margin-top:32px;font-size:11px;color:#bbb}
    <span class="tool-arrow">↗</span>
    <div class="tool-name">シークAI（ChatGPT）</div>
    <div class="tool-desc">発注書PDFをアップして「出荷メモ作成」と送信。工場用メモとメール文を生成</div>
+  </a>
+  <a class="tool" href="shift/index.html">
+   <span class="tool-arrow">›</span>
+   <div class="tool-name">シフト表</div>
+   <div class="tool-desc">月のカレンダーをA4・2枚で印刷。決まった休みの曜日・会社の休み・手入力（有休・A/B/Cなど）に対応。入力はこのブラウザに保存</div>
   </a>
   <a class="tool" href="master/index.html">
    <span class="tool-arrow">›</span>
