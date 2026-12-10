@@ -7,7 +7,7 @@
 <title>シフト表 | シーク 社内ツール</title>
 <style>
 *{box-sizing:border-box;margin:0}
-:root{--bg:#f4f5f6;--card:#fff;--txt:#1c1f23;--sub:#666d76;--bdr:#d9dde2;--pri:#1565c0;--off:#ffe6ff;--sat:#ddebf7;--rh:22mm}
+:root{--bg:#f4f5f6;--card:#fff;--txt:#1c1f23;--sub:#666d76;--bdr:#d9dde2;--pri:#1565c0;--off:#ffe6ff;--sat:#ddebf7}
 body{font:14px/1.5 -apple-system,"Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;background:var(--bg);color:var(--txt);padding:16px}
 a{color:var(--pri)}
 button{font:inherit;padding:6px 14px;border:1px solid var(--bdr);border-radius:6px;background:var(--card);color:var(--txt);cursor:pointer}
@@ -45,6 +45,7 @@ summary:hover{color:var(--pri)}
 .cal input{display:block;width:100%;height:100%;min-height:38px;border:0;background:transparent;color:inherit;font:inherit;font-size:14px;text-align:center;padding:0}
 .cal .sat{background:var(--sat)}
 .cal .off{background:var(--off)}
+.cal tbody tr:nth-child(2n)>*{border-bottom:2.5px solid #000}
 .cal td.k{background:#ffccff;color:#e00;font-weight:700}
 @page{size:A4 portrait;margin:10mm}
 @media print{
@@ -59,7 +60,7 @@ summary:hover{color:var(--pri)}
  .cal col.nm{width:28mm}
  .cal thead th{font-size:9pt}
  .cal thead b{font-size:12pt}
- .cal tbody tr{height:var(--rh)}
+ .cal tbody tr{height:15mm}
  .cal tbody th{font-size:12pt}
  .cal input{font-size:12pt}
 }
@@ -128,8 +129,6 @@ function render() {
     const d = i + 1, k = `${y}-${pad(m)}-${pad(d)}`, w = new Date(y, m - 1, d).getDay();
     return { d, k, w, cls: w === 0 || isHol(y, k) || S.off[k] ? 'off' : w === 6 ? 'sat' : '' };
   });
-  // 印刷で人数が増えても1枚に収まる行の高さ
-  document.body.style.setProperty('--rh', Math.min(25, 230 / Math.max(S.staff.length, 1)) + 'mm');
   $('pages').replaceChildren(page(days.slice(0, 15)), page(days.slice(15)));
 }
 
