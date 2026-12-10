@@ -20,10 +20,11 @@ details{background:var(--card);border:1px solid var(--bdr);border-radius:6px;pad
 summary{cursor:pointer;font-weight:700}
 .staff{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
 .staff input[type=text]{font:inherit;padding:5px 8px;border:1px solid var(--bdr);border-radius:6px;width:10em;margin-right:6px}
-.wd{position:relative;padding:4px 8px;border:1px solid var(--bdr);border-radius:4px;cursor:pointer;user-select:none}
+.wd{position:relative;cursor:pointer;user-select:none}
 .wd input{position:absolute;opacity:0;pointer-events:none}
-.wd:has(:checked){background:#ffccff;border-color:#e00;color:#e00;font-weight:700}
-.wd:has(:focus-visible){outline:2px solid var(--pri)}
+.wd span{display:inline-block;padding:4px 8px;border:1px solid var(--bdr);border-radius:4px}
+.wd input:checked+span{background:#ffccff;border-color:#e00;color:#e00;font-weight:700}
+.wd input:focus-visible+span{outline:2px solid var(--pri)}
 .staff button{margin-left:6px;padding:4px 10px;color:var(--sub)}
 #add{margin-top:10px}
 .hint{color:var(--sub);margin-bottom:8px}
@@ -133,7 +134,7 @@ function renderStaff() {
     const row = document.createElement('div');
     row.className = 'staff';
     row.innerHTML = `<input type="text" placeholder="名前" aria-label="${i + 1}行目の名前">${[...WD].map((w, n) =>
-      `<label class="wd"><input type="checkbox" value="${n}" aria-label="${w}曜は休み">${w}</label>`).join('')}<button type="button">削除</button>`;
+      `<label class="wd"><input type="checkbox" value="${n}" aria-label="${w}曜は休み"><span>${w}</span></label>`).join('')}<button type="button">削除</button>`;
     const nm = row.firstChild;
     nm.value = p.name;
     nm.oninput = () => { p.name = nm.value; save(); render(); };
