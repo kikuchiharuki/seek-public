@@ -95,8 +95,8 @@ const pad = n => String(n).padStart(2, '0');
 const hols = {};
 const isHol = (y, k) => (hols[y] ||= jpHolidays(y)).has(k);
 
-// 開いたときは翌月（月末前に翌月分を印刷する前提）
-let y = new Date().getFullYear(), m = new Date().getMonth() + 2;
+// 開いたときは最後に見ていた月。初めてなら翌月（月末前に翌月分を印刷する前提）
+let [y, m] = S.ym || [new Date().getFullYear(), new Date().getMonth() + 2];
 if (m > 12) { m = 1; y++; }
 
 const mark = inp => inp.parentNode.classList.toggle('k', inp.value.includes('休'));
@@ -162,7 +162,7 @@ $('pages').addEventListener('click', e => {
   if (S.off[k]) delete S.off[k]; else S.off[k] = 1;
   save(); render();
 });
-const go = n => { m += n; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } render(); };
+const go = n => { m += n; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } S.ym = [y, m]; save(); render(); };
 $('prev').onclick = () => go(-1);
 $('next').onclick = () => go(1);
 $('print').onclick = () => print();
