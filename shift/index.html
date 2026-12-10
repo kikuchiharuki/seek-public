@@ -15,8 +15,11 @@ button:hover{border-color:var(--pri)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 #ym{font-size:20px;font-weight:700;min-width:7.5em;text-align:center}
 #print{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:700}
-details{background:var(--card);border:1px solid var(--bdr);border-radius:6px;padding:10px 14px;margin-bottom:12px}
-summary{cursor:pointer;font-weight:700}
+details{background:#e3e9f1;border:1px solid #b9c4d2;border-radius:6px;padding:10px 14px;margin-bottom:12px}
+summary{cursor:pointer;font-weight:700;font-size:15px}
+summary::after{content:"　▼ 押すと開きます";color:var(--pri)}
+details[open] summary::after{content:"　▲ 押すと閉じます"}
+summary:hover{color:var(--pri)}
 .staff{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
 .staff input[type=text]{font:inherit;padding:5px 8px;border:1px solid var(--bdr);border-radius:6px;width:10em;margin-right:6px}
 .wd{position:relative;cursor:pointer;user-select:none}
@@ -28,7 +31,8 @@ summary{cursor:pointer;font-weight:700}
 #add{margin-top:10px}
 .hint{color:#e00;font-weight:700;margin-bottom:8px}
 .page{background:var(--card);border:1px solid var(--bdr);border-radius:6px;padding:12px;margin-bottom:16px;overflow-x:auto}
-.page h2{font-size:18px;margin-bottom:6px}
+.page h2{font-size:18px;margin-bottom:6px;display:flex;align-items:baseline;gap:10px}
+.page h2 .mo{font-size:40px;line-height:1;border:3px solid var(--txt);border-radius:6px;padding:2px 12px}
 .cal{border-collapse:collapse;table-layout:fixed;width:100%;min-width:680px}
 .cal th,.cal td{border:1px solid #777;text-align:center;padding:0}
 .cal col.nm{width:7.5em}
@@ -50,6 +54,7 @@ summary{cursor:pointer;font-weight:700}
  .page{border:0;border-radius:0;padding:0;margin:0;overflow:visible;break-after:page}
  .page:last-child{break-after:auto}
  .page h2{font-size:16pt;margin-bottom:3mm}
+ .page h2 .mo{font-size:32pt}
  .cal{min-width:0}
  .cal col.nm{width:28mm}
  .cal thead th{font-size:9pt}
@@ -101,7 +106,8 @@ function page(half) {
   sec.innerHTML = `<h2></h2><table class="cal"><colgroup><col class="nm">${half.map(() => '<col>').join('')}</colgroup>
 <thead><tr><th>氏名</th>${half.map(x => `<th class="${x.cls}"><button type="button" data-k="${x.k}"><b>${x.d}</b>${WD[x.w]}</button></th>`).join('')}</tr></thead>
 <tbody>${S.staff.map(() => `<tr><th></th>${half.map(x => `<td class="${x.cls}"><input></td>`).join('')}</tr>`).join('')}</tbody></table>`;
-  sec.querySelector('h2').textContent = `シフト表　${y}年${m}月度`;
+  const h = sec.querySelector('h2');
+  h.append(`${y}年`, Object.assign(document.createElement('span'), { className: 'mo', textContent: `${m}月` }), 'シフト表');
   sec.querySelectorAll('tbody tr').forEach((tr, i) => {
     const p = S.staff[i];
     tr.firstChild.textContent = p.name;
