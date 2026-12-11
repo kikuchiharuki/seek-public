@@ -4,90 +4,63 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>シーク 社内ツール</title>
-<!-- ファビコン: 青地に白の「S」(Liberation Sans BoldのアウトラインをSVGパス化・画像ファイル不要) -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20100%20100%22%3E%3Crect%20width=%22100%22%20height=%22100%22%20fill=%22%231565C0%22/%3E%3Cg%20transform=%22translate(50%2050)%20scale(0.04276%20-0.04276)%20translate(-672.5%20-705.0)%22%3E%3Cpath%20d=%22M1286%20406Q1286%20199%201132.5%2089.5Q979%20-20%20682%20-20Q411%20-20%20257.0%2076.0Q103%20172%2059%20367L344%20414Q373%20302%20457.0%20251.5Q541%20201%20690%20201Q999%20201%20999%20389Q999%20449%20963.5%20488.0Q928%20527%20863.5%20553.0Q799%20579%20616%20616Q458%20653%20396.0%20675.5Q334%20698%20284.0%20728.5Q234%20759%20199.0%20802.0Q164%20845%20144.5%20903.0Q125%20961%20125%201036Q125%201227%20268.5%201328.5Q412%201430%20686%201430Q948%201430%201079.5%201348.0Q1211%201266%201249%201077L963%201038Q941%201129%20873.5%201175.0Q806%201221%20680%201221Q412%201221%20412%201053Q412%20998%20440.5%20963.0Q469%20928%20525.0%20903.5Q581%20879%20752%20842Q955%20799%201042.5%20762.5Q1130%20726%201181.0%20677.5Q1232%20629%201259.0%20561.5Q1286%20494%201286%20406Z%22%20fill=%22%23fff%22/%3E%3C/g%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#f5f4f0;--card:#fff;--pri:#2d5016;--pri2:#4a7c28;--txt:#1a1a1a;--sub:#888;--bdr:#e0ddd8;--rad:12px;--sh:0 2px 8px rgba(0,0,0,.06)}
-body{font-family:-apple-system,"Hiragino Kaku Gothic ProN","Hiragino Sans",Meiryo,sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;padding:20px 16px}
+body{font-family:-apple-system,"Hiragino Kaku Gothic ProN","Hiragino Sans",Meiryo,sans-serif;background:#f5f4f0;color:#1a1a1a;padding:20px 16px}
 .w{max-width:900px;margin:0 auto}
-header{text-align:center;margin-bottom:28px}
-h1{font-size:20px;font-weight:800;color:var(--pri);letter-spacing:.06em}
-h1 small{display:block;font-size:12px;font-weight:400;color:var(--sub);margin-top:4px;letter-spacing:0}
-.tools{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media(max-width:640px){.tools{grid-template-columns:1fr}}
-a.tool{display:block;background:var(--card);border-radius:var(--rad);padding:18px 18px;box-shadow:var(--sh);text-decoration:none;color:var(--txt);transition:transform .12s,box-shadow .12s;border:1.5px solid transparent}
-a.tool:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.1);border-color:var(--pri2)}
-a.tool:active{transform:translateY(0)}
-.tool-name{font-size:16px;font-weight:700;color:var(--pri);margin-bottom:4px}
-.tool-desc{font-size:13px;color:var(--txt);line-height:1.5}
-.tool-arrow{float:right;margin-top:6px;color:#ccc;font-size:18px}
-footer{text-align:center;margin-top:32px;font-size:11px;color:#bbb}
+h1{font-size:20px;font-weight:800;color:#2d5016;text-align:center;margin-bottom:24px;letter-spacing:.06em}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.g+.g{margin-top:28px}
+a{background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.06);border:1.5px solid #d6d2c8;padding:18px 14px 16px;text-align:center;text-decoration:none;color:#2d5016;font-weight:700;font-size:15px;line-height:1.3}
+a:hover{border-color:#4a7c28}
+.fav a{background:#ffefdc;border-color:#f0c48e;font-size:16px}
+.fav a:hover{border-color:#e08a2e}
+.d{font-size:12.5px;font-weight:400;color:#1a1a1a;line-height:1.5;margin-top:6px;text-align:left}
+svg{display:block;width:56px;height:56px;margin:0 auto 10px}
+.fav svg{width:64px;height:64px}
 </style>
 </head>
 <body>
 <div class="w">
- <header>
-  <h1>シーク 社内ツール<small>株式会社シーク 静岡工場</small></h1>
- </header>
- <div class="tools">
-  <a class="tool" href="csv-formatter/index.html">
-   <span class="tool-arrow">›</span>
-   <div class="tool-name">ピュアライフ出荷ツール</div>
-   <div class="tool-desc">CSV/Excelを読み込み → 送り状CSV・Excel・メール文を一括生成。印刷対応</div>
-  </a>
-  <a class="tool" href="lead-time.html">
-   <span class="tool-arrow">›</span>
-   <div class="tool-name">リードタイム検索</div>
-   <div class="tool-desc">福山通運（焼津支店発）とゆうパック（藤枝郵便局差出）。出荷日・届け先から最短着日を並べて計算</div>
-  </a>
-  <a class="tool" href="pdf-offset-tool.html">
-   <span class="tool-arrow">›</span>
-   <div class="tool-name">送り状用紙節約</div>
-   <div class="tool-desc">福山通運 is-x 送り状用紙専用。使用済み用紙を再利用するためのPDFオフセットツール</div>
-  </a>
-  <a class="tool" href="form-label-a4.html">
-   <span class="tool-arrow">›</span>
-   <div class="tool-name">カートン小札ラベル</div>
-   <div class="tool-desc">A4用紙に10面。各セルに直接入力してそのまま印刷</div>
-  </a>
-  <a class="tool" href="size-table.html">
-   <span class="tool-arrow">›</span>
-   <div class="tool-name">サイズ表作成</div>
-   <div class="tool-desc">寸法と色を入れると、出品ページに貼るサイズ表のHTMLコードを作成。Excelから貼り付け可、コピーボタン付き</div>
-  </a>
-  <a class="tool" href="https://chatgpt.com/g/g-p-698dc10e7dcc81919b89697a8e991118-sikuai/project" target="_blank" rel="noopener">
-   <span class="tool-arrow">↗</span>
-   <div class="tool-name">シークAI（ChatGPT）</div>
-   <div class="tool-desc">発注書PDFをアップして「出荷メモ作成」と送信。工場用メモとメール文を生成</div>
-  </a>
-  <a class="tool" href="print/index.html">
-   <span class="tool-arrow">›</span>
-   <div class="tool-name">各種プリント</div>
-   <div class="tool-desc">作業数報告・シフト表。A4で印刷</div>
-  </a>
-  <a class="tool" href="master/index.html">
-   <span class="tool-arrow">›</span>
-   <div class="tool-name">製品マスタ</div>
-   <div class="tool-desc">入数・重さ・まとめ・カートン・送り状の文言の一覧。確認待ちと履歴つき</div>
-  </a>
-  <a class="tool" href="products/index.html">
-   <span class="tool-arrow">›</span>
-   <div class="tool-name">製品画像</div>
-   <div class="tool-desc">製品を選ぶと営業用の写真・3Dレンダー・3Dモデルを表示。スマホ対応、ARで実寸表示も可</div>
-  </a>
-  <a class="tool" href="inventory/index.html">
-   <span class="tool-arrow">›</span>
-   <div class="tool-name">在庫管理（仮）</div>
-   <div class="tool-desc">工場在庫の新システム試作。開くと架空のデモデータで動作。実データは「在庫データ.xlsx を開く」で各自のファイルを読み込み（データはブラウザ内処理・外部送信なし）</div>
-  </a>
-  <a class="tool" href="genryo/index.html">
-   <span class="tool-arrow">›</span>
-   <div class="tool-name">原料在庫テスト</div>
-   <div class="tool-desc">原料マスタ・CSV/Excel取込の試作。データはブラウザ内処理・外部送信なし（画面見本: genryo/design-sample.html）</div>
-  </a>
+ <h1>シーク 社内ツール</h1>
+ <div class="g fav">
+  <a href="csv-formatter/index.html">
+   <svg viewBox="0 0 64 64" fill="none" stroke="#2d5016" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M8 22l24-12 24 12v24L32 58 8 46z" fill="#eef5e6"/><path d="M8 22l24 12 24-12M32 34v24M20 16l24 12"/></svg>
+   ピュアライフ出荷ツール<div class="d">CSV/Excelを読み込み → 送り状CSV・Excel・メール文を一括生成。印刷対応</div></a>
+  <a href="lead-time.html">
+   <svg viewBox="0 0 64 64" fill="none" stroke="#2d5016" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect x="30" y="4" width="30" height="26" rx="3" fill="#fff"/><path d="M30 12h30M38 2v5M52 2v5"/><path d="M40 20h3M48 20h3" stroke-width="4"/><path d="M4 30h28v22H4zM32 36h11l9 9v7H32z" fill="#eef5e6"/><circle cx="14" cy="54" r="5" fill="#fff"/><circle cx="42" cy="54" r="5" fill="#fff"/></svg>
+   リードタイム検索<div class="d">福山通運（焼津支店発）とゆうパック（藤枝郵便局差出）。出荷日・届け先から最短着日を並べて計算</div></a>
+  <a href="print/index.html">
+   <svg viewBox="0 0 64 64" fill="none" stroke="#2d5016" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M18 8h28v14H18z" fill="#fff"/><rect x="6" y="22" width="52" height="24" rx="4" fill="#eef5e6"/><path d="M18 38h28v18H18z" fill="#fff"/><path d="M24 45h16M24 50h10"/><circle cx="49" cy="30" r="1.5" fill="#2d5016"/></svg>
+   各種プリント<div class="d">作業数報告・シフト表。A4で印刷</div></a>
+  <a href="https://chatgpt.com/g/g-p-698dc10e7dcc81919b89697a8e991118-sikuai/project" target="_blank" rel="noopener">
+   <svg viewBox="0 0 64 64" fill="none" stroke="#2d5016" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M8 12h48v32H28l-12 10V44H8z" fill="#eef5e6"/><path d="M24 24v4M40 24v4M24 34c5 4 11 4 16 0"/></svg>
+   シークAI（ChatGPT）<div class="d">発注書PDFをアップして「出荷メモ作成」と送信。工場用メモとメール文を生成</div></a>
  </div>
- <footer>© シーク静岡工場</footer>
+ <div class="g">
+  <a href="pdf-offset-tool.html">
+   <svg viewBox="0 0 64 64" fill="none" stroke="#2d5016" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect x="10" y="8" width="44" height="48" rx="3" fill="#eef5e6"/><path d="M10 32h44" stroke-dasharray="4 4"/><path d="M20 18h24M20 24h16M20 42h24M20 48h16"/></svg>
+   送り状用紙節約<div class="d">福山通運 is-x 送り状用紙専用。使用済み用紙を再利用するためのPDFオフセットツール</div></a>
+  <a href="form-label-a4.html">
+   <svg viewBox="0 0 64 64" fill="none" stroke="#2d5016" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M8 20h48v36H8z" fill="#eef5e6"/><path d="M8 20l8-12h32l8 12"/><rect x="18" y="30" width="28" height="16" rx="2" fill="#fff"/><path d="M24 36h16M24 41h10"/></svg>
+   カートン小札ラベル<div class="d">A4用紙に10面。各セルに直接入力してそのまま印刷</div></a>
+  <a href="size-table.html">
+   <svg viewBox="0 0 64 64" fill="none" stroke="#2d5016" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M22 3l-16 9 6 11 6-3v21h28V20l6 3 6-11-16-9c-2 5-6 7-10 7s-8-2-10-7z" fill="#eef5e6"/><path d="M22 31h20M22 31l4-3M22 31l4 3M42 31l-4-3M42 31l-4 3" stroke-width="2.5"/><rect x="4" y="46" width="56" height="13" rx="2" fill="#fff"/><path d="M12 46v5M20 46v8M28 46v5M36 46v8M44 46v5M52 46v8" stroke-width="2.5"/></svg>
+   サイズ表作成<div class="d">寸法と色を入れると、出品ページに貼るサイズ表のHTMLコードを作成。Excelから貼り付け可、コピーボタン付き</div></a>
+  <a href="master/index.html">
+   <svg viewBox="0 0 64 64" fill="none" stroke="#2d5016" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><rect x="8" y="10" width="48" height="44" rx="3" fill="#eef5e6"/><path d="M8 22h48M8 34h48M8 44h48M24 10v44"/></svg>
+   製品マスタ<div class="d">入数・重さ・まとめ・カートン・送り状の文言の一覧。確認待ちと履歴つき</div></a>
+  <a href="products/index.html">
+   <svg viewBox="0 0 64 64" fill="none" stroke="#2d5016" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M4 38l14-6 14 6v18l-14 6-14-6z" fill="#eef5e6"/><path d="M4 38l14 6 14-6M18 44v18"/><path d="M42 30h10v6c4 2 6 5 6 9v15H36V45c0-4 2-7 6-9z" fill="#fff"/><path d="M42 30v-5h10v5"/><rect x="8" y="8" width="28" height="20" rx="3" fill="#fff"/><path d="M16 8l2-4h8l2 4"/><circle cx="22" cy="18" r="5"/></svg>
+   製品画像<div class="d">製品を選ぶと営業用の写真・3Dレンダー・3Dモデルを表示。スマホ対応、ARで実寸表示も可</div></a>
+  <a href="inventory/index.html">
+   <svg viewBox="0 0 64 64" fill="none" stroke="#2d5016" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M6 26L32 10l26 16v30H6z" fill="#eef5e6"/><path d="M18 56V36h28v20M18 44h28"/></svg>
+   在庫管理（仮）<div class="d">工場在庫の新システム試作。開くと架空のデモデータで動作。実データは「在庫データ.xlsx を開く」で各自のファイルを読み込み（データはブラウザ内処理・外部送信なし）</div></a>
+  <a href="genryo/index.html">
+   <svg viewBox="0 0 64 64" fill="none" stroke="#2d5016" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M24 8h16M27 8v18L12 52a3 3 0 003 4h34a3 3 0 003-4L37 26V8" fill="#eef5e6"/><path d="M19 42h26"/></svg>
+   原料在庫テスト<div class="d">原料マスタ・CSV/Excel取込の試作。データはブラウザ内処理・外部送信なし（画面見本: genryo/design-sample.html）</div></a>
+ </div>
 </div>
 </body>
 </html>
