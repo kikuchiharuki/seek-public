@@ -261,13 +261,13 @@ function renderTL(tl,sv,ad){
   if(isShip)d.classList.add('ship');
   else if(isArr)d.classList.add('arr');
   else if(cs in H)d.classList.add('hol');
-  else if(we(cs))d.classList.add('off');
+  else if(new Date(cs).getDay()===0)d.classList.add('off');  // 土曜は福山も配達するので「休」にしない
   else d.classList.add('biz');
   let tag='';
   if(isShip)tag='<div class="tl-tag st">出荷</div>';
   else if(isArr)tag='<div class="tl-tag at">着日</div>';
   else if(cs in H)tag='<div class="tl-tag ht">祝</div>';
-  else if(we(cs))tag='<div class="tl-tag" style="color:#94a3b8">休</div>';
+  else if(new Date(cs).getDay()===0)tag='<div class="tl-tag" style="color:#94a3b8">休</div>';
   d.innerHTML='<div class="tl-md">'+(cur.getMonth()+1)+'/'+cur.getDate()+'</div><div class="tl-dw">'+dw(cs)+'</div>'+tag;
   tl.appendChild(d);
   cur.setDate(cur.getDate()+1);
@@ -395,7 +395,7 @@ fp.addEventListener('change',fSize);fq.addEventListener('input',fare);fs.addEven
 fp.value=FP.findIndex(p=>p.id==='drainger');fSize();
 
 // 版 = 最終更新の日時。直したら必ず上げる
-const VERSION='2026-12-11 09:20';
+const VERSION='2026-12-11 09:40';
 $('ver').innerHTML='版 '+VERSION+'<br>運賃: 福山通運 '+FUKUYAMA_FARE.at+'・ゆうパック '+YUPACK_FARE.at+'時点<br>日数: 福山通運 表の時点は未記録・ゆうパック '+YUPACK_LEADTIME.at+'取得';
 
 init();
