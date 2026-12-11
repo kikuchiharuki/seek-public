@@ -108,6 +108,7 @@ input[type="number"]{width:100%;padding:10px 12px;border:1.5px solid var(--bdr);
   <div class="ex hide" id="ei"></div>
  </div>
 </div>
+<div id="chBar"></div>
 <!-- ゆうパック: 福山通運と同じ見た目を薄ピンクのテーマで -->
 <div class="c yp-card hide" id="yc">
  <div class="rc-title">ゆうパック 最短到着</div>
@@ -133,6 +134,7 @@ input[type="number"]{width:100%;padding:10px 12px;border:1.5px solid var(--bdr);
 <script src="leadtime-data.js"></script>
 <script src="shipping-fare.js"></script>
 <script src="master/products.js"></script>
+<script src="fukuyama-days.js"></script>
 <script>
 const D=LEADTIME;  // データは leadtime-data.js が正本
 const P=D.p,R=D.d;
@@ -193,8 +195,8 @@ const WD=['日','月','火','水','木','金','土'];
 function fm(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function dw(s){return WD[new Date(s).getDay()]}
 function we(s){const w=new Date(s).getDay();return w===0||w===6}
-// 福山通運が配達しない日: 日曜・祝日（土曜は「土曜指定」ステッカーで配達・追加料金なし）
-function nb(s){return new Date(s).getDay()===0||(s in H)}
+// 福山通運が配達しない日: 日曜・祝日・登録した日（土曜は「土曜指定」ステッカーで配達・追加料金なし）
+function nb(s){return new Date(s).getDay()===0||(s in H)||!!FUKUYAMA_DAYS.kind(s)}  // 登録した休業日・指定日配達なしの日も（fukuyama-days.js）
 
 function pLT(c){const m=c.match(/^(\d+)(AM|PM)?$/);return m?{d:+m[1],t:m[2]||null}:null}
 
@@ -249,9 +251,10 @@ sp.addEventListener('change',()=>{
  calc();
 });
 sc.addEventListener('change',calc);
+FUKUYAMA_DAYS.mountBar($('chBar'),(msg,isError)=>{if(isError)alert(msg);else calc()});
 
 // タイムライン: 出荷日から着日まで1日ずつ
-function renderTL(tl,sv,ad){
+function renderTL(tl,sv,ad,fk){  // fk=福山通運（登録した休業日・指定日配達なしの日を表示）
  tl.innerHTML='';
  let cur=new Date(sv);const arrD=new Date(ad);
  while(cur<=arrD){
@@ -260,13 +263,14 @@ function renderTL(tl,sv,ad){
   const isShip=cs===sv,isArr=cs===ad;
   if(isShip)d.classList.add('ship');
   else if(isArr)d.classList.add('arr');
-  else if(cs in H)d.classList.add('hol');
+  else if(cs in H||fk&&FUKUYAMA_DAYS.kind(cs))d.classList.add('hol');
   else if(new Date(cs).getDay()===0)d.classList.add('off');  // 土曜は福山も配達するので「休」にしない
   else d.classList.add('biz');
   let tag='';
   if(isShip)tag='<div class="tl-tag st">出荷</div>';
   else if(isArr)tag='<div class="tl-tag at">着日</div>';
   else if(cs in H)tag='<div class="tl-tag ht">祝</div>';
+  else if(fk&&FUKUYAMA_DAYS.kind(cs))tag='<div class="tl-tag ht">'+(FUKUYAMA_DAYS.kind(cs)==='off'?'休':'指定不可')+'</div>';
   else if(new Date(cs).getDay()===0)tag='<div class="tl-tag" style="color:#94a3b8">休</div>';
   d.innerHTML='<div class="tl-md">'+(cur.getMonth()+1)+'/'+cur.getDate()+'</div><div class="tl-dw">'+dw(cs)+'</div>'+tag;
   tl.appendChild(d);
@@ -295,7 +299,7 @@ function calc(){
  const pl=pLT(lt);
 
  const shipD=new Date(sv),arrD=new Date(res.date);
- renderTL($('timeline'),sv,res.date);
+ renderTL($('timeline'),sv,res.date,true);
 
  // メイン結果
  $('ad').textContent=(arrD.getMonth()+1)+'/'+arrD.getDate();
@@ -395,7 +399,7 @@ fp.addEventListener('change',fSize);fq.addEventListener('input',fare);fs.addEven
 fp.value=FP.findIndex(p=>p.id==='drainger');fSize();
 
 // 版 = 最終更新の日時。直したら必ず上げる
-const VERSION='2026-12-11 09:40';
+const VERSION='2026-12-11 10:10';
 $('ver').innerHTML='版 '+VERSION+'<br>運賃: 福山通運 '+FUKUYAMA_FARE.at+'・ゆうパック '+YUPACK_FARE.at+'時点<br>日数: 福山通運 表の時点は未記録・ゆうパック '+YUPACK_LEADTIME.at+'取得';
 
 init();
