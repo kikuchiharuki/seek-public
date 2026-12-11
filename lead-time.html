@@ -193,17 +193,18 @@ const WD=['日','月','火','水','木','金','土'];
 function fm(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function dw(s){return WD[new Date(s).getDay()]}
 function we(s){const w=new Date(s).getDay();return w===0||w===6}
-function nb(s){return we(s)||(s in H)}
+// 福山通運が配達しない日: 日曜・祝日（土曜は「土曜指定」ステッカーで配達・追加料金なし）
+function nb(s){return new Date(s).getDay()===0||(s in H)}
 
 function pLT(c){const m=c.match(/^(\d+)(AM|PM)?$/);return m?{d:+m[1],t:m[2]||null}:null}
 
-// カレンダー日で加算し、着日が非営業日なら翌営業日へ
+// カレンダー日で加算し、着日が日曜・祝日なら翌日以降へ
 function ca(sd,code){
  const lt=pLT(code);if(!lt)return null;
  let a=new Date(sd);
  a.setDate(a.getDate()+lt.d);
  let as=fm(a);
- // 着日が非営業日なら翌営業日
+ // 着日が日曜・祝日なら翌日以降
  const shifted=nb(as);
  while(nb(as)){a.setDate(a.getDate()+1);as=fm(a)}
  // 時間帯
@@ -298,7 +299,7 @@ function calc(){
 
  // メイン結果
  $('ad').textContent=(arrD.getMonth()+1)+'/'+arrD.getDate();
- $('aw').textContent=res.dow+'曜日';
+ $('aw').textContent=res.dow+'曜日'+(res.dow==='土'?'（土曜ｼｰﾙを貼る）':'');
  $('at').innerHTML='<span class="mr-time '+res.tc+'">'+res.time+'</span>';
  $('li').textContent='LT: '+lt+'（出荷日+'+pl.d+'日）';
  $('ni').textContent=note?'⚠ '+note:'';
@@ -394,7 +395,7 @@ fp.addEventListener('change',fSize);fq.addEventListener('input',fare);fs.addEven
 fp.value=FP.findIndex(p=>p.id==='drainger');fSize();
 
 // 版 = 最終更新の日時。直したら必ず上げる
-const VERSION='2026-12-09 09:45';
+const VERSION='2026-12-11 09:20';
 $('ver').innerHTML='版 '+VERSION+'<br>運賃: 福山通運 '+FUKUYAMA_FARE.at+'・ゆうパック '+YUPACK_FARE.at+'時点<br>日数: 福山通運 表の時点は未記録・ゆうパック '+YUPACK_LEADTIME.at+'取得';
 
 init();

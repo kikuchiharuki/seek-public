@@ -670,7 +670,7 @@ body { font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif; backgroun
 
 <div class="app-header">
   <!-- バージョンは修正のたびに必ず上げる -->
-  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v1.92</span></h1>
+  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v1.93</span></h1>
   <div class="step-indicator">
     <span class="step active" id="step1">1. 読み込み</span>
     <span class="step" id="step2">2. 元データ確認</span>
@@ -894,7 +894,7 @@ const CONFIG = {
     { key: 'address',      label: '市区町村郡町名番地', required: true  },
     { key: 'building',     label: '建物名など',         required: false },
     { key: 'carrier',      label: '運送会社',           computed: true  },
-    { key: 'duplicate',    label: '重複',               computed: true  },
+    { key: 'note',         label: '備考',               computed: true  },
   ],
 
   // ──────────────────────────────────────────────
@@ -985,7 +985,7 @@ const CONFIG = {
 
   // ──────────────────────────────────────────────
   // ⑥ 重複注文の統合キー
-  //    これが全て一致した行は数量を合算して1行にまとめる（重複列に「数量合算」）
+  //    これが全て一致した行は数量を合算して1行にまとめる（備考に「重複」）
   //    ※ 統合はファイル単位で行う（ファイルをまたいで統合しない）
   // ──────────────────────────────────────────────
   duplicateMergeKeys: ['product', 'deliveryDate', 'companyName', 'address'],
@@ -1005,6 +1005,7 @@ const CONFIG = {
     yupackRow:       '#ffccff',   // ゆうパック行 → ピンク
     yupackText:      '#ff0000',   // ゆうパックの文字 → 赤太字
     deliveryChanged: '#ffff00',   // リードタイム的に間に合わず指定納期を変更したセル → 黄色
+    saturday:        '#7fbfff',   // 福通の土曜着（備考「土曜ｼｰﾙ」）→ 青
     overLength:      '#ff5d5d',   // 送り状ソフトの文字数上限超過セル → 赤（エラー・保存不可）
   },
 
@@ -1314,7 +1315,7 @@ const holidaysReady = (async () => {
 
 // ── 運送会社（福山通運）の休業日 ─────────────────────────
 // 自社の休みは着日に影響しない（出荷日は自分たちで選ぶ・出荷後は運送会社の都合）が、
-// 運送会社が休みの日には届かないため、着日計算(calcArrival)で土日祝と同様にスキップする。
+// 運送会社が休みの日には届かないため、着日計算(calcArrival)で日祝と同様にスキップする。
 // 出荷日側（翌営業日ボタン等）には影響させない。
 // localStorageに永続保存。消えたことに気付けるよう更新日時を常時表示する。
 const CH_STORE_KEY = 'fukuyamaHolidays';
@@ -1457,7 +1458,8 @@ function findLeadTime(pref, address, data = LEADTIME) {
   return null;
 }
 
-// 着日計算: カレンダー日で加算し、着日が非営業日または福山通運の休業日なら翌営業日へ
+// 着日計算: カレンダー日で加算し、着日が日曜・祝日または福山通運の休業日なら翌日以降へ
+// 福通の土曜は「土曜指定」ステッカーで配達できる（追加料金なし）ので飛ばさない
 // ゆうパック(yupack=true)は土日祝も配達するので、カレンダー日の加算だけ
 function calcArrival(shipDate, ltCode, yupack = false) {
   const m = String(ltCode).match(/^(\d+)(AM|PM)?$/);
@@ -1468,8 +1470,17 @@ function calcArrival(shipDate, ltCode, yupack = false) {
   if (!a) return null;
   a.setDate(a.getDate() + parseInt(m[1]));
   if (yupack) return a;
-  while (isNonBiz(a) || CARRIER_HOLIDAYS.has(fmtIso(a))) a.setDate(a.getDate() + 1);
+  while (a.getDay() === 0 || fmtIso(a) in HOLIDAYS || CARRIER_HOLIDAYS.has(fmtIso(a))) a.setDate(a.getDate() + 1);
   return a;
+}
+
+// 福通の土曜着は「土曜指定」ステッカーが要る → 備考に「土曜ｼｰﾙ」（青）。手で書いた備考は残す
+const SAT_NOTE = '土曜ｼｰﾙ';
+function syncSatNote(r) {
+  const parts = (r.note || '').split(' ').filter(p => p && p !== SAT_NOTE);
+  if ((r.carrier || '').trim() === CONFIG.defaultCarrier && parseYmd(r.deliveryDate)?.getDay() === 6) parts.push(SAT_NOTE);
+  r.note = parts.join(' ');
+  return parts.includes(SAT_NOTE);
 }
 
 // ============================================================
@@ -2114,6 +2125,7 @@ function buildShipmentWorkbook() {
     }
     for (const r of pf.rows) {
       rowNum++;
+      r._sat = syncSatNote(r);
       aoa.push([rowNum, ...ALL_COLUMNS.map(c => {
         const v = r[c.key] ?? '';
         if (c.key === 'quantity' && v !== '' && !isNaN(parseFloat(v))) return parseFloat(v);
@@ -2197,6 +2209,7 @@ function buildShipmentWorkbook() {
       }
       if (['requestDate', 'deliveryDate', 'shipDate'].includes(key)) s.alignment.horizontal = 'center';
       if (key === 'deliveryDate' && r.deliveryChanged) { s.fill = fill(C.deliveryChanged); s.font.bold = true; }
+      if (key === 'note' && r._sat) { s.fill = fill(C.saturday); s.font.bold = true; }
       if (key === 'carrier' && isYupack) { s.font.color = { rgb: hex(C.yupackText) }; s.font.bold = true; }
       cell.s = s;
     }
@@ -2207,7 +2220,7 @@ function buildShipmentWorkbook() {
   const colWidths = {
     product: 30, quantity: 6, requestDate: 11, deliveryDate: 11, shipDate: 11,
     companyName: 32, phone1: 14, postalCode: 10, prefecture: 8,
-    address: 32, building: 22, carrier: 10, duplicate: 9,
+    address: 32, building: 22, carrier: 10, note: 12,
   };
   ws['!cols'] = [{ wch: 4 }, ...ALL_COLUMNS.map(c => ({ wch: colWidths[c.key] || 12 }))];
   const wb = XLSX.utils.book_new();
@@ -2968,6 +2981,15 @@ tableWrapper.addEventListener('focusout', e => {
     td.style.fontWeight = '';
     td.removeAttribute('title');
   }
+  // 納期・備考を手で直したら土曜ｼｰﾙを付け直す
+  if (key === 'deliveryDate' || key === 'note') {
+    const sat = syncSatNote(row), nt = td.parentElement.querySelector('td[data-k="note"]');
+    if (nt) {
+      nt.innerText = row.note;
+      nt.style.background = sat ? CONFIG.colors.saturday : '';
+      nt.style.fontWeight = sat ? 'bold' : '';
+    }
+  }
   // 数量や商品の修正は集計バーに即反映
   if (lastStats) renderSummaryBar(processedFiles.flatMap(pf => pf.rows), lastStats);
 });
@@ -3482,7 +3504,7 @@ function processData(rows) {
   // --- 1. 運送会社の自動判定（CONFIG.carrierRules）---
   rows.forEach(r => {
     r.carrier = CONFIG.defaultCarrier;
-    r.duplicate = '';
+    r.note = '';
     for (const rule of CONFIG.carrierRules) {
       const hit = rule.checkFields.some(field =>
         rule.keywords.some(kw => (r[field] || '').includes(kw))
@@ -3514,7 +3536,7 @@ function processData(rows) {
     if (groups.has(key)) {
       const first = groups.get(key);
       first.quantity = String(parseFloat(first.quantity) + qty);
-      first.duplicate = '数量合算';
+      first.note = '重複';
       stats.merged++;
     } else {
       groups.set(key, r);
@@ -3976,10 +3998,12 @@ function renderDataRow(row, i, fi) {
 
   let html = `<tr class="${isMultiline ? 'multiline' : ''}"><td class="row-num" style="${rowStyle}">${i + 1}</td>`;
 
+  const sat = syncSatNote(row);  // 納期・運送会社がどこで変わっても表示時に揃える
   ALL_COLUMNS.forEach(col => {
     const val = row[col.key] || '';
     let style = rowStyle;
     let cls = '';
+    if (col.key === 'note' && sat) style += `background:${C.saturday};font-weight:bold;`;
 
     // 空白チェック対象列が空白 → 赤
     if (CONFIG.emptyCheckColumns.includes(col.key) && val.trim() === '') {
@@ -4591,7 +4615,7 @@ function isDevMode() {
     const colorDescs = {
       emptyCell: '必須セルが空白', quantityHigh: '数量2以上',
       yupackRow: 'ゆうパック行', yupackText: 'ゆうパック文字',
-      deliveryChanged: '納期変更済み',
+      deliveryChanged: '納期変更済み', saturday: '福通の土曜着（土曜ｼｰﾙ）',
     };
     Object.entries(CONFIG.colors).forEach(([k, v]) => {
       h += `<tr><td>${esc(colorDescs[k] || k)}</td><td style="font-family:monospace">${esc(v)}</td>`;
