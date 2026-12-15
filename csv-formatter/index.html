@@ -644,7 +644,7 @@ body { font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif; backgroun
 
 <div class="app-header">
   <!-- バージョンは修正のたびに必ず上げる -->
-  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v1.94</span></h1>
+  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v1.95</span></h1>
   <div class="step-indicator">
     <span class="step active" id="step1">1. 読み込み</span>
     <span class="step" id="step2">2. 元データ確認</span>
@@ -732,8 +732,8 @@ body { font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif; backgroun
       </h2>
       <div class="preview-actions">
         <span id="invoiceSoft" role="radiogroup" aria-label="送り状ソフト" style="display:inline-flex;gap:12px;align-items:center;font-weight:700;">
-          <label><input type="radio" name="invoiceSoft" value="iS-2" checked> iS-2用</label>
-          <label><input type="radio" name="invoiceSoft" value="iS-X"> iS-X用</label>
+          <label><input type="radio" name="invoiceSoft" value="iS-2"> iS-2用</label>
+          <label><input type="radio" name="invoiceSoft" value="iS-X" checked> iS-X用</label>
         </span>
         <button class="btn-primary" id="btnInvoiceDownload">📥 福山通運CSVエントリー用のCSVをダウンロード</button>
         <button class="btn-secondary" id="btnInvoiceClose">✖ 閉じる</button>
@@ -2364,7 +2364,7 @@ function csvField(v) {
 let invoiceRows = [];      // プレビュー中のレコード（セル修正はここに書き戻される）。_account=発行アカウント（CSVには出ない）
 let invoiceShipDate = null;
 let invoiceBaseNotes = [];  // ソフトの選択に関係しない注記
-let invoiceSoft = 'iS-2';   // 'iS-2' / 'iS-X'（プレビューのラジオボタンで選択）
+let invoiceSoft = 'iS-X';   // 'iS-2' / 'iS-X'（プレビューのラジオボタンで選択）
 const invoiceFmt = () => CONFIG.invoiceCsv.formats[invoiceSoft];
 
 const toZenkaku = s => s
