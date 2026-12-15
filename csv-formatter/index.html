@@ -644,7 +644,7 @@ body { font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif; backgroun
 
 <div class="app-header">
   <!-- バージョンは修正のたびに必ず上げる -->
-  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v1.95</span></h1>
+  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v1.96</span></h1>
   <div class="step-indicator">
     <span class="step active" id="step1">1. 読み込み</span>
     <span class="step" id="step2">2. 元データ確認</span>
@@ -1465,13 +1465,8 @@ let alritReply = null;
     .filter(f => f && /\.(csv|xlsx|xls)$/i.test(f.name));
   console.log('📦 Alrit連携: 添付', fileObjs.length, '件を受信', fileObjs.map(f => f.name));
   if (!fileObjs.length) return;
-  // OEMメール由来（payload.after='nextBizShip'）: 読込→変換→翌営業日で出荷日設定まで自動（出荷日は画面で変えられる）
-  const run = async () => {
-    await handleFiles(fileObjs);
-    if (payload.after !== 'nextBizShip') return;
-    await applyMappingAndPreview();
-    if (processedFiles.length) document.getElementById('btnNextBizShip').click();
-  };
+  // 読込だけ（通常のCSV投入と同じく元データで止める。変換・出荷日はユーザーが操作）
+  const run = () => handleFiles(fileObjs);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
   else run();
 })();
