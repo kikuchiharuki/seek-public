@@ -644,7 +644,7 @@ body { font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif; backgroun
 
 <div class="app-header">
   <!-- バージョンは修正のたびに必ず上げる -->
-  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v1.96</span></h1>
+  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v1.97</span></h1>
   <div class="step-indicator">
     <span class="step active" id="step1">1. 読み込み</span>
     <span class="step" id="step2">2. 元データ確認</span>
@@ -731,10 +731,6 @@ body { font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif; backgroun
         <span class="edit-hint">※ セルはクリックして直接修正できます。修正してから下のボタンで保存</span>
       </h2>
       <div class="preview-actions">
-        <span id="invoiceSoft" role="radiogroup" aria-label="送り状ソフト" style="display:inline-flex;gap:12px;align-items:center;font-weight:700;">
-          <label><input type="radio" name="invoiceSoft" value="iS-2"> iS-2用</label>
-          <label><input type="radio" name="invoiceSoft" value="iS-X" checked> iS-X用</label>
-        </span>
         <button class="btn-primary" id="btnInvoiceDownload">📥 福山通運CSVエントリー用のCSVをダウンロード</button>
         <button class="btn-secondary" id="btnInvoiceClose">✖ 閉じる</button>
       </div>
@@ -1108,7 +1104,7 @@ const CONFIG = {
     // 出力ファイル名（{M}=月, {D}=日。日付は出荷日）
     filenamePattern: '【福山通運】{M}月{D}日出荷CSVエントリーデータ.csv',
     // ── 送り状を発行するアカウント（会社のルール: 製品の会社のアカウントで出す。メールの差出人ではなく製品で決まる）──
-    //    iS-2はPC1台に1アカウントなので、アカウントごとに別ファイルで保存する。
+    //    アカウントごとに別ファイルで保存する。
     //    製品マスタの「アカウント」で決まる。未登録の商品は defaultAccount。
     //    defaultAccount 以外のファイル名は accountFilenamePattern（{A}=アカウント名）
     defaultAccount: 'ピュアライフ',
@@ -1118,27 +1114,9 @@ const CONFIG = {
     dateFormat: 'yyyymmdd',     // 配達指定日・出荷日付・登録日付は8桁数字（iS-2でyyyy/mm/ddはエラーになる）
     excludeCarriers: ['ゆうパック'],  // 福山通運以外で送る行は出力しない
 
-    // ── 送り状ソフト別の取込仕様（プレビューのiS-2/iS-X選択で切り替わる。詳細は docs/送り状CSV仕様.md）──
+    // ── 送り状ソフトの取込仕様（iS-Xのみ。iS-2用は2026-12-16に削除。詳細は docs/送り状CSV仕様.md）──
     //    columns: この順番・この名称で出力 ／ requiredColumns: 空白だと赤表示・保存不可 ／ lengthLimits: 全角換算。超過すると赤表示・保存不可
-    //    品名記事は iS-2=半角数字の列名、iS-X=全角数字の列名で別項目（ソフトごとに文言が違うため）。他の列は両ソフト共通の値
     formats: {
-      'iS-2': {
-        columns: [
-          '荷受人コード', '電話番号', '住所', '住所2', '住所3', '名前', '名前2',
-          '郵便番号', '特殊計', '着店コード', '荷送人コード', '個数', '才数', '重量',
-          '輸送商品１', '輸送商品２', '品名記事1', '品名記事2', '品名記事3',
-          '配達指定日', 'お客様管理番号', '予備', '元払区分', '保険金額',
-          '出荷日付', '登録日付',
-        ],
-        requiredColumns: [
-          '電話番号', '住所', '住所2', '名前', '郵便番号', '荷送人コード',
-          '個数', '配達指定日', '出荷日付', '元払区分', '品名記事1',
-        ],
-        lengthLimits: {
-          '住所': 20, '住所2': 20, '住所3': 20, '名前': 20, '名前2': 20,
-          '品名記事1': 15, '品名記事2': 15, '品名記事3': 15,
-        },
-      },
       'iS-X': {
         columns: [
           '荷受人コード', '電話番号', '住所', '住所2', '住所3', '名前', '名前2',
@@ -2359,7 +2337,7 @@ function csvField(v) {
 let invoiceRows = [];      // プレビュー中のレコード（セル修正はここに書き戻される）。_account=発行アカウント（CSVには出ない）
 let invoiceShipDate = null;
 let invoiceBaseNotes = [];  // ソフトの選択に関係しない注記
-let invoiceSoft = 'iS-X';   // 'iS-2' / 'iS-X'（プレビューのラジオボタンで選択）
+const invoiceSoft = 'iS-X';   // iS-2用は2026-12-16に削除
 const invoiceFmt = () => CONFIG.invoiceCsv.formats[invoiceSoft];
 
 const toZenkaku = s => s
@@ -2494,10 +2472,6 @@ function refreshInvoicePreview() {
   setInvoiceDownloaded(false); // プレビューを作り直したら再度ダウンロードできるように戻す
   renderInvoiceTable();
 }
-document.getElementById('invoiceSoft').addEventListener('change', e => {
-  invoiceSoft = e.target.value;
-  if (invoiceRows.length) refreshInvoicePreview();
-});
 document.getElementById('btnInvoiceCsv').addEventListener('click', async () => {
   await buildInvoicePreview();
 });
@@ -2584,7 +2558,7 @@ document.getElementById('invoiceTableWrapper').addEventListener('focusout', e =>
   const rec = invoiceRows[+td.dataset.i];
   if (!rec) return;
   const text = td.innerText.replace(/ /g, ' ').replace(/\n+/g, ' ').trim();
-  if (text !== invoiceValue(rec, td.dataset.col).trim()) {  // 触っただけのセルは書き戻さない（iS-X用の全角化がiS-2側に残らないように）
+  if (text !== invoiceValue(rec, td.dataset.col).trim()) {  // 触っただけのセルは書き戻さない
     rec[td.dataset.col] = text;
     td.textContent = invoiceValue(rec, td.dataset.col);
   }
@@ -2611,7 +2585,7 @@ function downloadInvoiceCsv() {
   }
   const cfg = CONFIG.invoiceCsv;
   const saved = [];
-  // アカウントごとに別ファイル（iS-2はアカウントごとに別PC）
+  // アカウントごとに別ファイル
   for (const account of invoiceAccounts()) {
     const recs = invoiceRows.filter(r => r._account === account);
     const name = invoiceFileNameFor(account, invoiceShipDate);
