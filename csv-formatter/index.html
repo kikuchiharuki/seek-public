@@ -28,7 +28,8 @@ body { font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif; backgroun
 .app-header .step.active { background: #3498db; font-weight: 600; }
 .app-header .step.done { background: #27ae60; }
 
-.container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+/* 列が多いので画面幅いっぱいに使う（左右の余白は最小限） */
+.container { padding: 12px 6px; }
 
 /* Drop zone */
 .drop-zone {
@@ -63,7 +64,7 @@ body { font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif; backgroun
 
 /* 元データセクション */
 .raw-section {
-  display: none; background: #fff; border-radius: 8px; padding: 20px;
+  display: none; background: #fff; border-radius: 8px; padding: 14px 8px;
   margin-top: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
 }
 .raw-section.visible { display: block; }
@@ -399,7 +400,7 @@ body { font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif; backgroun
 
 /* Preview table */
 .preview-section {
-  display: none; background: #fff; border-radius: 8px; padding: 20px;
+  display: none; background: #fff; border-radius: 8px; padding: 14px 8px;
   margin-top: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
 }
 .preview-section.visible { display: block; }
@@ -644,7 +645,7 @@ body { font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif; backgroun
 
 <div class="app-header">
   <!-- バージョンは修正のたびに必ず上げる -->
-  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v2.02</span></h1>
+  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v2.03</span></h1>
   <div class="step-indicator">
     <span class="step active" id="step1">1. 読み込み</span>
     <span class="step" id="step2">2. 元データ確認</span>
