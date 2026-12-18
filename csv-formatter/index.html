@@ -644,7 +644,7 @@ body { font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif; backgroun
 
 <div class="app-header">
   <!-- バージョンは修正のたびに必ず上げる -->
-  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v1.99</span></h1>
+  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v2.00</span></h1>
   <div class="step-indicator">
     <span class="step active" id="step1">1. 読み込み</span>
     <span class="step" id="step2">2. 元データ確認</span>
@@ -985,7 +985,7 @@ const CONFIG = {
   leadTime: {
     enabled: true,
     holidayApiUrl: 'https://holidays-jp.github.io/api/v1/date.json',
-    // shortcut: 福山の配達指定日は出荷日から14日後までらしい（未確認・2026-12-18）。実際の上限が分かったらここを直す
+    // 福山iS-Xの配達指定日は出荷日付から14日後まで（2026-12-18 iS-X内容確認「配達指定日は01月04日以前を入力してください」＝12/21出荷で確認）
     fukuyamaMaxDays: 14,
     skipIfCarrierSet: false,  // ゆうパック等も納期チェック対象に含める（間に合わなければ指定納期セルを黄色表示。福通CSV出力は別途excludeCarriersで除外済み）
   },
@@ -1570,7 +1570,7 @@ async function applyShipDateAndRender(v) {
 
 // 現在表示中の出荷日を一旦クリアして再描画（「もともとある日付を削除」の見せ場）
 function clearShipDateDisplay() {
-  for (const pf of processedFiles) for (const r of pf.rows) r.shipDate = '';
+  for (const pf of processedFiles) for (const r of pf.rows) if (!r.shipDateManual) r.shipDate = '';
   renderPreviewTable(processedFiles);
 }
 
@@ -1891,7 +1891,7 @@ function buildPrintPages(printableWidthPx) {
   const M = pages.length;
   const v = document.getElementById('shipDate').value;
   const dd = v ? parseYmd(v) : null;
-  const dateStr = dd ? `${dd.getMonth() + 1}/${dd.getDate()} (${'日月火水木金土'[dd.getDay()]}) 出荷` : '出荷日未設定';
+  const dateStr = (dd ? `${dd.getMonth() + 1}/${dd.getDate()} (${'日月火水木金土'[dd.getDay()]}) 出荷` : '出荷日未設定') + otherShipDatesNote();
   const summary = buildProductSummary(processedFiles.flatMap(pf => pf.rows));
   const summaryStr = [...summary.entries()].map(([n, s]) => `${n}×${s.quantity}`).join('　');
 
@@ -2321,7 +2321,7 @@ function buildInvoiceRecords(r, shipDate, today) {
     if (agentShipper && isx.length) isx[isx.length - 1] = agentShipper.品名記事3;
     [...'１２３４５６'].forEach((n, i) => { rec['品名記事' + n] = isx[i] || ''; });
     rec['配達指定日']   = fmtInvoiceDate(r.deliveryDate);
-    rec['出荷日付']     = fmtInvoiceDate(shipDate);
+    rec['出荷日付']     = fmtInvoiceDate(r.shipDate || shipDate);  // 行ごとに変えた出荷日を優先
     rec['登録日付']     = fmtInvoiceDate(today);
     if (master?.保険金額 !== undefined) rec['保険金額'] = master.保険金額;
     return rec;
@@ -2689,7 +2689,7 @@ function buildYupackRecords(r, shipDate) {
     ...notice,
     '個口数': String(qty),
     '配達希望日': fmtInvoiceDate(r.deliveryDate),
-    '発送予定日': fmtInvoiceDate(shipDate),
+    '発送予定日': fmtInvoiceDate(r.shipDate || shipDate),
   });
 
   const qty = parseInt(r.quantity, 10) || 0;
@@ -2831,6 +2831,18 @@ function sendYupackToCloud() {
   document.getElementById('btnYupackClose').addEventListener('click', hideYupackSection);
 }
 
+// 出荷日セルの手入力を日付に。「12/25」のように年が無ければ全体の出荷日の年（半年以上前になるなら翌年）
+function parseShipCell(v) {
+  const full = parseYmd(v);
+  if (full) return full;
+  const m = String(v).trim().match(/^(\d{1,2})[\/\-月](\d{1,2})日?$/);
+  if (!m) return null;
+  const base = parseYmd(document.getElementById('shipDate').value) || new Date();
+  const d = new Date(base.getFullYear(), +m[1] - 1, +m[2]);
+  if (base - d > 183 * 864e5) d.setFullYear(d.getFullYear() + 1);
+  return d;
+}
+
 // 変換結果セルの直接編集（focusoutで行データに書き戻す）
 tableWrapper.addEventListener('focusout', e => {
   const td = e.target.closest ? e.target.closest('td[data-k]') : null;
@@ -2841,6 +2853,20 @@ tableWrapper.addEventListener('focusout', e => {
   let val = td.innerText.replace(/ /g, ' ');
   if (key !== 'companyName') val = val.replace(/\n+/g, ' ').trim();
   if (row[key] === val) return;
+  if (key === 'shipDate') {
+    const d = parseShipCell(val);
+    if (!d) { td.innerText = row.shipDate || ''; showToast(`出荷日「${val}」を日付として読めません（例: 12/25）`, 'error'); return; }
+    row.shipDate = fmtSlash(d);
+    row.shipDateManual = row.shipDate !== fmtSlash(parseYmd(document.getElementById('shipDate').value) || new Date(0));
+    const iso = document.getElementById('shipDate').value;
+    if (iso) recalcRowDelivery(row, iso);
+    syncSatNote(row);
+    renderPreviewTable(processedFiles);
+    hideInvoiceSection();  // 作成済みの送り状プレビューは古い出荷日のままなので閉じる
+    hideYupackSection();
+    showToast(`この行の出荷日を ${row.shipDate} にしました（CSV・印刷・Excelに反映）`, 'success');
+    return;
+  }
   row[key] = val;
   // 住所・都道府県・建物名を手で直したら住所分割キャッシュを破棄（次の送り状CSV生成時に再分割）
   if (key === 'address' || key === 'prefecture' || key === 'building') delete row._addrParts;
@@ -2854,8 +2880,9 @@ tableWrapper.addEventListener('focusout', e => {
   if (key === 'deliveryDate') {
     row.deliveryChanged = false;
     delete row.deliveryDateOrig;
-    td.style.background = '';
-    td.style.fontWeight = '';
+    const far = fukuyamaTooFar(row);  // 直した納期が出荷日+14日を超えていれば赤のまま
+    td.style.background = far ? CONFIG.colors.deliveryTooFar : '';
+    td.style.fontWeight = far ? 'bold' : '';
     td.removeAttribute('title');
   }
   // 納期・備考を手で直したら土曜ｼｰﾙを付け直す
@@ -2871,6 +2898,16 @@ tableWrapper.addEventListener('focusout', e => {
   if (lastStats) renderSummaryBar(processedFiles.flatMap(pf => pf.rows), lastStats);
 });
 
+// 行ごとに出荷日を変えた行があれば見出しに添える（例: 「　※12/25出荷 5件」）
+function otherShipDatesNote() {
+  const n = new Map();
+  for (const r of processedFiles.flatMap(pf => pf.rows)) {
+    const d = r.shipDateManual && parseYmd(r.shipDate);
+    if (d) { const k = `${d.getMonth() + 1}/${d.getDate()}`; n.set(k, (n.get(k) || 0) + 1); }
+  }
+  return [...n].map(([k, c]) => `　※${k}出荷 ${c}件`).join('');
+}
+
 // 印刷ヘッダーを更新
 // 1行目: 「6/15 (月) 出荷」 / 2行目: 商品別個数「ニオイしま栓！×5」（件数は出さない）
 function updatePrintHeader() {
@@ -2879,6 +2916,7 @@ function updatePrintHeader() {
   document.getElementById('printHeader').textContent = d
     ? `${d.getMonth() + 1}/${d.getDate()} (${'日月火水木金土'[d.getDay()]}) 出荷`
     : '出荷日未設定';
+  document.getElementById('printHeader').textContent += otherShipDatesNote();
   const summary = buildProductSummary(processedFiles.flatMap(pf => pf.rows));
   document.getElementById('printSummary').textContent =
     [...summary.entries()].map(([name, s]) => `${name}×${s.quantity}`).join('　');
@@ -3458,7 +3496,7 @@ function applyShipDateToRows(shipDateIso) {
   let changed = 0;
   for (const pf of processedFiles) {
     for (const r of pf.rows) {
-      r.shipDate = shipLabel;
+      if (!r.shipDateManual) r.shipDate = shipLabel;
       if (recalcRowDelivery(r, shipDateIso)) changed++;
     }
   }
@@ -3482,7 +3520,8 @@ function recalcRowDelivery(r, shipDateIso) {
   let lt = findLeadTime(r.prefecture, r.address, yupack ? YUPACK_LEADTIME : LEADTIME);
   if (yupack) lt = seaLeadTime(lt, r);
   r.ltMissing = !lt;  // 住所から日数が引けない＝納期を確認できていない（画面で知らせる）
-  const arrival = due && lt ? calcArrival(shipDateIso, lt, yupack) : null;
+  // 行ごとに出荷日を変えた行は、その行の出荷日で着日を出す
+  const arrival = due && lt ? calcArrival(r.shipDateManual ? fmtIso(parseYmd(r.shipDate)) : shipDateIso, lt, yupack) : null;
   if (arrival && arrival.getTime() > due.getTime()) {
     if (!r.deliveryChanged) r.deliveryDateOrig = r.deliveryDate;
     r.deliveryDate = fmtSlash(arrival);
