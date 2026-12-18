@@ -644,7 +644,7 @@ body { font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif; backgroun
 
 <div class="app-header">
   <!-- バージョンは修正のたびに必ず上げる -->
-  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v1.98</span></h1>
+  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v1.99</span></h1>
   <div class="step-indicator">
     <span class="step active" id="step1">1. 読み込み</span>
     <span class="step" id="step2">2. 元データ確認</span>
@@ -968,7 +968,8 @@ const CONFIG = {
     yupackText:      '#ff0000',   // ゆうパックの文字 → 赤太字
     deliveryChanged: '#ffff00',   // リードタイム的に間に合わず指定納期を変更したセル → 黄色
     saturday:        '#7fbfff',   // 福通の土曜着（備考「土曜ｼｰﾙ」）→ 青
-    overLength:      '#ff5d5d',   // 送り状ソフトの文字数上限超過セル → 赤（エラー・保存不可）
+    overLength:      '#ff5d5d',
+    deliveryTooFar:  '#ff5d5d',   // 福通で指定納期が出荷日から遠すぎる（指定できない）→ 赤（送り状CSV不可）   // 送り状ソフトの文字数上限超過セル → 赤（エラー・保存不可）
   },
 
   // 空白チェック対象列（空白だと赤色表示になる列）
@@ -984,6 +985,8 @@ const CONFIG = {
   leadTime: {
     enabled: true,
     holidayApiUrl: 'https://holidays-jp.github.io/api/v1/date.json',
+    // shortcut: 福山の配達指定日は出荷日から14日後までらしい（未確認・2026-12-18）。実際の上限が分かったらここを直す
+    fukuyamaMaxDays: 14,
     skipIfCarrierSet: false,  // ゆうパック等も納期チェック対象に含める（間に合わなければ指定納期セルを黄色表示。福通CSV出力は別途excludeCarriersで除外済み）
   },
 
@@ -1349,6 +1352,14 @@ function calcArrival(shipDate, ltCode, yupack = false) {
   return a;
 }
 
+// 福通（送り状CSVの対象行）で、指定納期が出荷日から fukuyamaMaxDays 日より先 → 福山では指定できない
+function fukuyamaTooFar(r) {
+  if (CONFIG.invoiceCsv.excludeCarriers.includes((r.carrier || '').trim())) return false;
+  const s = parseYmd(r.shipDate || ''), d = parseYmd(r.deliveryDate || '');
+  return !!(s && d) && Math.round((d - s) / 864e5) > CONFIG.leadTime.fukuyamaMaxDays;
+}
+const TOO_FAR_MSG = n => `福山では出荷日から${CONFIG.leadTime.fukuyamaMaxDays}日より先の配達指定はできません: ${n}件（指定納期が赤のセル）`;
+
 // 福通の土曜着は「土曜指定」ステッカーが要る → 備考に「土曜ｼｰﾙ」（青）。手で書いた備考は残す
 const SAT_NOTE = '土曜ｼｰﾙ';
 function syncSatNote(r) {
@@ -1553,6 +1564,8 @@ async function applyShipDateAndRender(v) {
   showToast(changed
     ? `出荷日 ${shipLabel} で納期チェック: ${changed}件の納期を変更（黄色）`
     : `出荷日 ${shipLabel}: 全行、指定納期に間に合います`, changed ? '' : 'success', true);
+  const tooFar = processedFiles.flatMap(pf => pf.rows).filter(fukuyamaTooFar).length;
+  if (tooFar) showToast(TOO_FAR_MSG(tooFar), 'error', true);
 }
 
 // 現在表示中の出荷日を一旦クリアして再描画（「もともとある日付を削除」の見せ場）
@@ -2386,6 +2399,8 @@ async function buildInvoicePreview() {
   // ゆうパック等、福通以外で送る行は出力対象外
   const targetRows = allRows.filter(r => !cfg.excludeCarriers.includes((r.carrier || '').trim()));
   if (!targetRows.length) { showToast('出力対象の行がありません（全行がゆうパック等の除外対象）', 'error'); return false; }
+  const tooFar = targetRows.filter(fukuyamaTooFar);
+  if (tooFar.length) { showToast(TOO_FAR_MSG(tooFar.length) + '。納期を直すか出荷日を変えてください', 'error', true); return false; }
 
   // 住所分割（ExcelAPI）: proxyUrl 設定済みの場合のみ。失敗行は従来挙動にフォールバック
   const lkCfg = CONFIG.addressLookup;
@@ -3705,6 +3720,8 @@ function renderSummaryBar(rows, stats) {
   if (ltMissing) notes.push(`<span style="box-shadow:inset 0 0 0 2px #f39c12;padding:0 4px;">日数データなし（納期未確認・オレンジ枠）: ${ltMissing}件</span>`);
   const blockWarn = rows.filter(r => r.blockWarn).length;
   if (blockWarn) notes.push(`<span style="box-shadow:inset 0 0 0 2px #e74c3c;padding:0 4px;">番地に数字以外あり（要確認・赤枠）: ${blockWarn}件</span>`);
+  const tooFar = rows.filter(fukuyamaTooFar).length;
+  if (tooFar) notes.push(`<span style="background:${CONFIG.colors.deliveryTooFar};padding:0 4px;">福山で指定できない納期（${CONFIG.leadTime.fukuyamaMaxDays}日超）: ${tooFar}件</span>`);
   if (stats.deliveryChanged > 0) notes.push(`<span style="background:${CONFIG.colors.deliveryChanged};padding:0 4px;">納期変更: ${stats.deliveryChanged}件</span>`);
   // 郵便番号取得◯件は表示しない（取得できなかった行は郵便番号セルが赤になる）
   // 注記行（ゆうパック件数など）は印刷時には出さない（.summary-notes を@media printで非表示）
@@ -3890,7 +3907,10 @@ function renderDataRow(row, i, fi) {
 
     // リードタイム的に間に合わず納期を変更したセル → 黄色
     let title = '';
-    if (col.key === 'deliveryDate' && row.deliveryChanged) {
+    if (col.key === 'deliveryDate' && fukuyamaTooFar(row)) {
+      style += `background:${CONFIG.colors.deliveryTooFar};font-weight:bold;`;
+      title = ` title="福山では出荷日から${CONFIG.leadTime.fukuyamaMaxDays}日より先の配達指定はできません"`;
+    } else if (col.key === 'deliveryDate' && row.deliveryChanged) {
       style += `background:${CONFIG.colors.deliveryChanged};font-weight:bold;`;
       title = ` title="元の指定納期: ${escapeHtml(row.deliveryDateOrig || '')}（リードタイム的に間に合わないため変更）"`;
     } else if (col.key === 'deliveryDate' && row.ltMissing && row.shipDate) {
@@ -4477,7 +4497,7 @@ function isDevMode() {
     const colorDescs = {
       emptyCell: '必須セルが空白', quantityHigh: '数量2以上',
       yupackRow: 'ゆうパック行', yupackText: 'ゆうパック文字',
-      deliveryChanged: '納期変更済み', saturday: '福通の土曜着（土曜ｼｰﾙ）',
+      deliveryChanged: '納期変更済み', deliveryTooFar: '福通の納期が出荷日から遠すぎる', saturday: '福通の土曜着（土曜ｼｰﾙ）',
     };
     Object.entries(CONFIG.colors).forEach(([k, v]) => {
       h += `<tr><td>${esc(colorDescs[k] || k)}</td><td style="font-family:monospace">${esc(v)}</td>`;
