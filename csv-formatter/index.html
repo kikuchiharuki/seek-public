@@ -644,7 +644,7 @@ body { font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif; backgroun
 
 <div class="app-header">
   <!-- バージョンは修正のたびに必ず上げる -->
-  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v2.00</span></h1>
+  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v2.01</span></h1>
   <div class="step-indicator">
     <span class="step active" id="step1">1. 読み込み</span>
     <span class="step" id="step2">2. 元データ確認</span>
@@ -2088,6 +2088,7 @@ function buildShipmentWorkbook() {
       }
       if (['requestDate', 'deliveryDate', 'shipDate'].includes(key)) s.alignment.horizontal = 'center';
       if (key === 'deliveryDate' && r.deliveryChanged) { s.fill = fill(C.deliveryChanged); s.font.bold = true; }
+      if (key === 'shipDate' && r.shipDateManual) { s.fill = fill(C.deliveryChanged); s.font.bold = true; }
       if (key === 'note' && r._sat) { s.fill = fill(C.saturday); s.font.bold = true; }
       if (key === 'carrier' && isYupack) { s.font.color = { rgb: hex(C.yupackText) }; s.font.bold = true; }
       cell.s = s;
@@ -3946,6 +3947,11 @@ function renderDataRow(row, i, fi) {
 
     // リードタイム的に間に合わず納期を変更したセル → 黄色
     let title = '';
+    // 行ごとに変えた出荷日 → 指定納期の自動変更と同じ黄色
+    if (col.key === 'shipDate' && row.shipDateManual) {
+      style += `background:${CONFIG.colors.deliveryChanged};font-weight:bold;`;
+      title = ` title="全体の出荷日から変更した行"`;
+    }
     if (col.key === 'deliveryDate' && fukuyamaTooFar(row)) {
       style += `background:${CONFIG.colors.deliveryTooFar};font-weight:bold;`;
       title = ` title="福山では出荷日から${CONFIG.leadTime.fukuyamaMaxDays}日より先の配達指定はできません"`;
