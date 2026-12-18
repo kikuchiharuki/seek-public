@@ -644,7 +644,7 @@ body { font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif; backgroun
 
 <div class="app-header">
   <!-- バージョンは修正のたびに必ず上げる -->
-  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v1.97</span></h1>
+  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v1.98</span></h1>
   <div class="step-indicator">
     <span class="step active" id="step1">1. 読み込み</span>
     <span class="step" id="step2">2. 元データ確認</span>
@@ -928,13 +928,12 @@ const CONFIG = {
   // ⑥ 運送会社の自動判定ルール
   //    checkFields のいずれかに keywords のいずれかが含まれたら carrier を設定
   // ──────────────────────────────────────────────
-  // ゆうパック候補（個人宛らしい行）の警告。運送会社は自動設定せず、ボタン群の下に赤字で出して会社名セルを薄ピンクにするだけ。
+  // ゆうパック候補（個人宛らしい行）の警告。運送会社は自動設定せず、ボタン群の下に赤字で出して会社名セルをゆうパック行と同じ色（colors.yupackRow）にするだけ。
   //   会社名に corpWords が無く、かつ「窓口担当と同じ名前（空白・様は無視）」または「漢字の姓＋空白＋名」の形のとき候補とする。
   //   全部カタカナの名前は屋号とみなし候補にしない。
   yupackMaybe: {
     corpWords: /㈱|㈲|株式会社|有限会社|合同会社|[(（][株有][)）]|営業所|支店|店$|センター|事業所|工場/,
     nameShape: /^[一-龥々ヶ]{1,4}[ 　]+[一-龥々ヶぁ-んァ-ヴー]{1,5}(様)?$/,
-    cellColor: '#ffe4ec',
   },
   defaultCarrier: '福通',  // carrierRules に該当しない行の運送会社。画面のセルをクリックするとゆうパックと切り替わる
   carrierRules: [
@@ -3797,7 +3796,7 @@ function buildMappedData(f) {
 function renderPreviewTable(fileResults) {
   document.getElementById('yupackMaybeNote').innerHTML = fileResults.flatMap(fr => fr.rows)
     .filter(r => r.yupackMaybe && (r.carrier || '').trim() !== 'ゆうパック')
-    .map(r => `ゆうパックの可能性あり[${escapeHtml(r.companyName)}]`).join('<br>');
+    .map(r => `<span style="background:${CONFIG.colors.yupackRow};">ゆうパックの可能性あり[${escapeHtml(r.companyName)}]</span>`).join('<br>');
   const allCount = fileResults.reduce((s, fr) => s + fr.rows.length, 0);
   if (allCount === 0) {
     tableWrapper.innerHTML = '<p style="padding:20px;color:#999;">データがありません</p>';
@@ -3912,7 +3911,7 @@ function renderDataRow(row, i, fi) {
     }
 
     // ゆうパック候補（個人宛らしい）の会社名セル → 薄ピンク
-    if (col.key === 'companyName' && row.yupackMaybe && !isYupack) style += `background:${CONFIG.yupackMaybe.cellColor};`;
+    if (col.key === 'companyName' && row.yupackMaybe && !isYupack) style += `background:${C.yupackRow};`;
 
     // 会社名の改行を <br> で表示
     const display = col.key === 'companyName'
