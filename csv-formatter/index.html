@@ -645,7 +645,7 @@ body { font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif; backgroun
 
 <div class="app-header">
   <!-- バージョンは修正のたびに必ず上げる -->
-  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v2.03</span></h1>
+  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v2.04</span></h1>
   <div class="step-indicator">
     <span class="step active" id="step1">1. 読み込み</span>
     <span class="step" id="step2">2. 元データ確認</span>
@@ -1020,7 +1020,7 @@ const CONFIG = {
   // ──────────────────────────────────────────────
   addressLookup: {
     enabled: true,
-    proxyUrl: 'https://excelapi-proxy.bhk565haru.workers.dev/lookup',
+    proxyUrl: 'https://excelapi-proxy.kikku.workers.dev/lookup',
     requestIntervalMs: 500,   // 通信が不調なときの安全側の待ち時間（ExcelAPIは連射で黙る癖あり）
     fastIntervalMs: 120,      // 順調なときの待ち時間（失敗が出たら自動で安全側に戻る）
     recoverAfterSuccesses: 5, // 安全側に落ちた後、連続成功がこの回数に達したら通常速度へ復帰
