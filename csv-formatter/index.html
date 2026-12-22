@@ -645,7 +645,7 @@ body { font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif; backgroun
 
 <div class="app-header">
   <!-- バージョンは修正のたびに必ず上げる -->
-  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v2.04</span></h1>
+  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v2.05</span></h1>
   <div class="step-indicator">
     <span class="step active" id="step1">1. 読み込み</span>
     <span class="step" id="step2">2. 元データ確認</span>
@@ -2667,6 +2667,7 @@ function buildYupackRecords(r, shipDate) {
   const sh = CONFIG.yupackCsv.shippers[shipperCode] || {};
   // 品名・記事・取扱注意: マスタの「ゆうパック」ルール優先。無ければ福山通運の品名記事を流用
   const yp = master?.ゆうパック;
+  const okinawa = /沖縄|那覇/.test(r.prefecture || r.address || '');  // 都道府県が空欄の行は住所で見る（carrierRules と同じ語）
   const notice = Object.fromEntries((yp?.取扱注意 || []).map(n => [n + '区分', '01']));  // 01=あり
   const make = (qty, item2) => ({
     ...CONFIG.yupackCsv.fixedValues,
@@ -2686,7 +2687,7 @@ function buildYupackRecords(r, shipDate) {
     '品名1': yp ? yp.品名1 : master ? master.品名記事1 : (r.product || ''),
     '品名2': item2 || '',
     '品名3': yp ? yp.品名3 : master ? master.品名記事3 : '',
-    '記事1': yp?.記事1 || '',
+    '記事1': (okinawa && yp?.沖縄の記事1) || yp?.記事1 || '',
     '記事2': yp?.記事2 || '',
     ...notice,
     '個口数': String(qty),
@@ -4470,13 +4471,13 @@ function isDevMode() {
     // ゆうパック用ルール
     h += '<h3>ゆうパック用ルール（品名・記事・取扱注意）</h3>';
     h += '<p class="cfg-note">ゆうパックCSV生成時に使用。登録の無い製品は上の品名記事1〜3を品名1〜3に流用し、記事は空欄になります。<b>逆さま厳禁は全製品に必ず付きます</b>（表の取扱注意はそれ以外に追加で付けるもの）。</p>';
-    h += '<table class="cfg-table"><thead><tr><th>製品名</th><th>品名1</th><th>品名2</th><th>品名3</th><th>まとめ梱包の品名2</th><th>記事1</th><th>記事2</th><th>取扱注意</th></tr></thead><tbody>';
+    h += '<table class="cfg-table"><thead><tr><th>製品名</th><th>品名1</th><th>品名2</th><th>品名3</th><th>まとめ梱包の品名2</th><th>記事1</th><th>記事1（沖縄県宛）</th><th>記事2</th><th>取扱注意</th></tr></thead><tbody>';
     pm.forEach(p => {
       const y = p.ゆうパック;
       h += `<tr><td>${tags(p.製品名)}</td>`;
       h += y
-        ? [y.品名1, y.品名2, y.品名3, y.まとめ梱包の品名2, y.記事1, y.記事2].map(v => `<td>${esc(v)}</td>`).join('') + `<td>${tags(y.取扱注意, 'orange')}</td>`
-        : '<td colspan="7" style="color:#888">未登録（福山通運の品名記事を流用）</td>';
+        ? [y.品名1, y.品名2, y.品名3, y.まとめ梱包の品名2, y.記事1, y.沖縄の記事1 || y.記事1, y.記事2].map(v => `<td>${esc(v)}</td>`).join('') + `<td>${tags(y.取扱注意, 'orange')}</td>`
+        : '<td colspan="8" style="color:#888">未登録（福山通運の品名記事を流用）</td>';
       h += '</tr>';
     });
     h += '</tbody></table>';
