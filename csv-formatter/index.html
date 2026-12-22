@@ -645,7 +645,7 @@ body { font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif; backgroun
 
 <div class="app-header">
   <!-- バージョンは修正のたびに必ず上げる -->
-  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v2.07</span></h1>
+  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v2.08</span></h1>
   <div class="step-indicator">
     <span class="step active" id="step1">1. 読み込み</span>
     <span class="step" id="step2">2. 元データ確認</span>
@@ -2697,8 +2697,7 @@ function buildYupackRecords(r, shipDate) {
 
   const qty = parseInt(r.quantity, 10) || 0;
   const unit = (master && parseInt(master.まとめ梱包, 10)) || 1;  // 1=まとめない
-  // 福山通運の文言を流用する製品も、航空機搭載可能は沖縄県宛だけに書く（理由は master/notes.md）
-  const item2 = yp ? yp.品名2 : !master ? '' : okinawa ? master.品名記事2 : master.品名記事2.replace(/・?航空機搭載可能/, '');
+  const item2 = yp ? yp.品名2 : master ? master.品名記事2 : '';
   if (unit >= 2 && qty >= unit) {
     const recs = [make(Math.floor(qty / unit), yp ? yp.まとめ梱包の品名2 : master.まとめ梱包の品名記事2)];
     if (qty % unit) recs.push(make(qty % unit, item2));
@@ -4471,7 +4470,7 @@ function isDevMode() {
 
     // ゆうパック用ルール
     h += '<h3>ゆうパック用ルール（品名・記事・取扱注意）</h3>';
-    h += '<p class="cfg-note">ゆうパックCSV生成時に使用。登録の無い製品は上の品名記事1〜3を品名1〜3に流用し（「航空機搭載可能」は沖縄県宛だけ）、記事は空欄になります。<b>逆さま厳禁は全製品に必ず付きます</b>（表の取扱注意はそれ以外に追加で付けるもの）。</p>';
+    h += '<p class="cfg-note">ゆうパックCSV生成時に使用。登録の無い製品は上の品名記事1〜3を品名1〜3に流用し、記事は空欄になります。<b>逆さま厳禁は全製品に必ず付きます</b>（表の取扱注意はそれ以外に追加で付けるもの）。</p>';
     h += '<table class="cfg-table"><thead><tr><th>製品名</th><th>品名1</th><th>品名2</th><th>品名3</th><th>まとめ梱包の品名2</th><th>記事1</th><th>記事1（沖縄県宛）</th><th>記事2</th><th>取扱注意</th></tr></thead><tbody>';
     pm.forEach(p => {
       const y = p.ゆうパック;
