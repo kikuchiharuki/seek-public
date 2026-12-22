@@ -645,7 +645,7 @@ body { font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif; backgroun
 
 <div class="app-header">
   <!-- バージョンは修正のたびに必ず上げる -->
-  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v2.08</span></h1>
+  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v2.09</span></h1>
   <div class="step-indicator">
     <span class="step active" id="step1">1. 読み込み</span>
     <span class="step" id="step2">2. 元データ確認</span>
@@ -1363,9 +1363,18 @@ const TOO_FAR_MSG = n => `福山通運では出荷日から${CONFIG.leadTime.fuk
 
 // 福通の土曜着は「土曜指定」ステッカーが要る → 備考に「土曜ｼｰﾙ」（青）。手で書いた備考は残す
 const SAT_NOTE = '土曜ｼｰﾙ';
-function syncSatNote(r) {
-  const parts = (r.note || '').split(' ').filter(p => p && p !== SAT_NOTE);
+// ゆうパックの記事1に「安全データシート付き」と書く行（沖縄県宛の3製品）は現物を貼る → 備考に「安全ﾃﾞｰﾀｼｰﾄ」
+const SDS_NOTE = '安全ﾃﾞｰﾀｼｰﾄ';
+function yupackArticle1(r) {
+  const yp = findProductMaster(r.product)?.ゆうパック;
+  const okinawa = /沖縄|那覇/.test(r.prefecture || r.address || '');  // 都道府県が空欄の行は住所で見る（carrierRules と同じ語）
+  return (okinawa && yp?.沖縄の記事1) || yp?.記事1 || '';
+}
+// 戻り値: 土曜ｼｰﾙが付いたか（備考セルを青くする）
+function syncAutoNotes(r) {
+  const parts = (r.note || '').split(' ').filter(p => p && p !== SAT_NOTE && p !== SDS_NOTE);
   if ((r.carrier || '').trim() === CONFIG.defaultCarrier && parseYmd(r.deliveryDate)?.getDay() === 6) parts.push(SAT_NOTE);
+  if ((r.carrier || '').trim() === 'ゆうパック' && yupackArticle1(r).includes('安全データシート')) parts.push(SDS_NOTE);
   r.note = parts.join(' ');
   return parts.includes(SAT_NOTE);
 }
@@ -2005,7 +2014,7 @@ function buildShipmentWorkbook() {
     }
     for (const r of pf.rows) {
       rowNum++;
-      r._sat = syncSatNote(r);
+      r._sat = syncAutoNotes(r);
       aoa.push([rowNum, ...ALL_COLUMNS.map(c => {
         const v = r[c.key] ?? '';
         if (c.key === 'quantity' && v !== '' && !isNaN(parseFloat(v))) return parseFloat(v);
@@ -2101,7 +2110,7 @@ function buildShipmentWorkbook() {
   const colWidths = {
     product: 30, quantity: 6, requestDate: 11, deliveryDate: 11, shipDate: 11,
     companyName: 32, phone1: 14, postalCode: 10, prefecture: 8,
-    address: 32, building: 22, carrier: 10, note: 12,
+    address: 32, building: 22, carrier: 10, note: 18,
   };
   ws['!cols'] = [{ wch: 4 }, ...ALL_COLUMNS.map(c => ({ wch: colWidths[c.key] || 12 }))];
   const wb = XLSX.utils.book_new();
@@ -2667,7 +2676,6 @@ function buildYupackRecords(r, shipDate) {
   const sh = CONFIG.yupackCsv.shippers[shipperCode] || {};
   // 品名・記事・取扱注意: マスタの「ゆうパック」ルール優先。無ければ福山通運の品名記事を流用
   const yp = master?.ゆうパック;
-  const okinawa = /沖縄|那覇/.test(r.prefecture || r.address || '');  // 都道府県が空欄の行は住所で見る（carrierRules と同じ語）
   const notice = Object.fromEntries((yp?.取扱注意 || []).map(n => [n + '区分', '01']));  // 01=あり
   const make = (qty, item2) => ({
     ...CONFIG.yupackCsv.fixedValues,
@@ -2687,7 +2695,7 @@ function buildYupackRecords(r, shipDate) {
     '品名1': yp ? yp.品名1 : master ? master.品名記事1 : (r.product || ''),
     '品名2': item2 || '',
     '品名3': yp ? yp.品名3 : master ? master.品名記事3 : '',
-    '記事1': (okinawa && yp?.沖縄の記事1) || yp?.記事1 || '',
+    '記事1': yupackArticle1(r),
     '記事2': yp?.記事2 || '',
     ...notice,
     '個口数': String(qty),
@@ -2863,7 +2871,7 @@ tableWrapper.addEventListener('focusout', e => {
     row.shipDateManual = row.shipDate !== fmtSlash(parseYmd(document.getElementById('shipDate').value) || new Date(0));
     const iso = document.getElementById('shipDate').value;
     if (iso) recalcRowDelivery(row, iso);
-    syncSatNote(row);
+    syncAutoNotes(row);
     renderPreviewTable(processedFiles);
     hideInvoiceSection();  // 作成済みの送り状プレビューは古い出荷日のままなので閉じる
     hideYupackSection();
@@ -2888,9 +2896,9 @@ tableWrapper.addEventListener('focusout', e => {
     td.style.fontWeight = far ? 'bold' : '';
     td.removeAttribute('title');
   }
-  // 納期・備考を手で直したら土曜ｼｰﾙを付け直す
-  if (key === 'deliveryDate' || key === 'note') {
-    const sat = syncSatNote(row), nt = td.parentElement.querySelector('td[data-k="note"]');
+  // 土曜ｼｰﾙ・安全ﾃﾞｰﾀｼｰﾄの条件になる欄や備考を手で直したら付け直す
+  if (['deliveryDate', 'note', 'prefecture', 'address', 'product'].includes(key)) {
+    const sat = syncAutoNotes(row), nt = td.parentElement.querySelector('td[data-k="note"]');
     if (nt) {
       nt.innerText = row.note;
       nt.style.background = sat ? CONFIG.colors.saturday : '';
@@ -3919,7 +3927,7 @@ function renderDataRow(row, i, fi) {
 
   let html = `<tr class="${isMultiline ? 'multiline' : ''}"><td class="row-num" style="${rowStyle}">${i + 1}</td>`;
 
-  const sat = syncSatNote(row);  // 納期・運送会社がどこで変わっても表示時に揃える
+  const sat = syncAutoNotes(row);  // 納期・運送会社がどこで変わっても表示時に揃える
   ALL_COLUMNS.forEach(col => {
     const val = row[col.key] || '';
     let style = rowStyle;
