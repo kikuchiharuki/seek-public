@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>封筒の宛名印刷</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; font: 15px/1.5 "BIZ UDPGothic", "Hiragino Sans", Meiryo, sans-serif; color: #1c2b33; background: #eef1f2 }
+main { max-width: 1500px; margin: 0 auto; padding: 20px 28px; display: grid; grid-template-columns: 9fr 11fr; gap: 0 32px }
+h1 { grid-column: 1 / -1 }
+.row { display: flex; gap: 28px }
+form, .settings { flex: 1; min-width: 0 }
+@media (max-width: 1000px) { main { display: block } .howto { margin-top: 32px } }
+h1 { font-size: 22px; margin: 0 0 16px }
+h2 { font-size: 18px; margin: 0 0 12px }
+.howto { border-left: 1px solid #b9c4c9; padding-left: 32px }
+h3 { font-size: 15px; margin: 0 0 4px }
+label { display: block; margin-bottom: 14px }
+input, textarea, select, button { font: inherit; color: inherit; padding: 8px 10px; border: 1px solid #8b9aa2; border-radius: 4px; background: #fff }
+label > input:not([type=checkbox], [type=radio]), textarea { display: block; width: 100% }
+fieldset { border: 0; padding: 0; margin: 0 0 16px; display: flex; flex-wrap: wrap; gap: 4px 20px }
+fieldset label { margin: 0; cursor: pointer }
+.name { display: flex; gap: 8px; align-items: end }
+.name label:first-child { flex: 1 }
+button { background: #17657f; border-color: #17657f; color: #fff; padding: 10px 28px; cursor: pointer }
+:focus-visible { outline: 3px solid #e09a2b; outline-offset: 1px }
+details { margin-top: 20px }
+summary { cursor: pointer }
+#adjust input[type=number] { display: inline-block; width: 90px }
+table { border-collapse: collapse; width: 100%; margin-bottom: 14px; background: #fff }
+th, td { border: 1px solid #b9c4c9; padding: 4px 10px; text-align: left }
+th { font-weight: normal; width: 54% }
+td { font-weight: bold }
+#preview, #tray { width: 270px; flex: none; height: auto; align-self: flex-start }
+#preview { background: #fff; box-shadow: 0 1px 6px #0004 }
+#preview.blue { background: #cbe4fd }
+svg text { font-family: "BIZ UDPGothic", "Hiragino Sans", Meiryo, sans-serif }
+@media print {
+  body { background: none }
+  main { display: block; padding: 0; margin: 0; max-width: none }
+  .row { display: block }
+  h1, form, .howto, .preprinted { display: none }
+  #preview, #preview.blue { display: block; max-width: none; background: none; box-shadow: none }
+}
+</style>
+<style id="page"></style>
+<main>
+<h1>封筒の宛名印刷</h1>
+<section class="row">
+<form id="f">
+  <fieldset id="kind" aria-label="封筒">
+    <label><input type="radio" name="kind" value="naga3" checked> 長3（自社封筒）</label>
+    <label><input type="radio" name="kind" value="naga3w"> 長3（無地）</label>
+    <label><input type="radio" name="kind" value="kaku2"> 角2（無地）</label>
+  </fieldset>
+  <label>郵便番号<input id="zip" inputmode="numeric" autocomplete="off" required></label>
+  <label>住所<textarea id="addr" rows="3" required></textarea></label>
+  <label>電話<input id="tel" autocomplete="off"></label>
+  <div class="name">
+    <label>宛名<input id="name" autocomplete="off" required></label>
+    <label><select id="hon" aria-label="敬称"><option>様<option>御中<option value="">なし</select></label>
+  </div>
+  <label id="senderRow"><input type="checkbox" id="senderOn" checked> 差出人（株式会社シーク）も印字する</label>
+  <button>PDFにする</button>
+  <details id="adjust">
+    <summary>位置の調整</summary>
+    <p>
+      <label>右へ <input type="number" id="dx" step="0.5" required> mm（左はマイナス）</label>
+      <label>下へ <input type="number" id="dy" step="0.5" required> mm（上はマイナス）</label>
+      <label><input type="checkbox" id="rot"> 180°回す</label>
+    </p>
+  </details>
+</form>
+<svg id="preview" role="img" aria-label="仕上がり見本">
+  <g class="preprinted" fill="none" stroke="#e58a86" stroke-width=".4" id="boxes"></g>
+  <g id="out">
+    <g id="sender" fill="#2f7a92" font-weight="bold">
+      <rect width="83.6" height="35" rx="2" fill="none" stroke="#2f7a92" stroke-width=".7"/>
+      <g transform="translate(4.45 2.54) scale(.010583)"><path transform="translate(0.000000,996.000000) scale(0.100000,-0.100000)" d="M5102 9345 c-17 -8 -47 -25 -65 -39 -50 -38 -79 -41 -141 -16 -68 29 -103 23 -187 -31 -90 -59 -103 -62 -180 -48 -101 18 -270 -47 -377 -146 -31 -29 -82 -65 -112 -80 -134 -67 -169 -94 -198 -153 -22 -45 -38 -62 -75 -82 -67 -37 -93 -65 -118 -129 -12 -31 -40 -80 -61 -109 -54 -73 -73 -120 -92 -233 -12 -66 -28 -116 -51 -160 -95 -178 -90 -162 -88 -294 2 -99 -1 -131 -18 -183 -11 -34 -21 -86 -21 -115 -1 -82 21 -606 28 -669 6 -50 3 -65 -24 -123 -44 -93 -47 -120 -24 -216 26 -106 29 -426 6 -492 -22 -63 -18 -107 16 -160 35 -55 37 -78 11 -138 -10 -24 -26 -66 -36 -94 -13 -35 -37 -69 -82 -113 -34 -35 -63 -71 -63 -80 0 -46 -49 -119 -113 -170 -36 -29 -91 -87 -123 -128 -67 -90 -85 -102 -224 -148 -104 -34 -150 -43 -342 -65 -160 -18 -171 -34 -166 -231 4 -170 16 -197 82 -185 82 16 118 11 173 -24 99 -62 153 -59 274 12 40 24 114 63 163 87 75 37 95 52 130 98 115 154 174 197 281 208 137 13 194 63 195 171 0 30 15 70 55 149 30 58 69 150 86 203 18 53 49 131 70 173 43 86 46 106 23 169 -11 34 -14 64 -8 126 3 45 1 159 -6 255 -10 151 -10 182 4 243 42 182 42 188 16 272 -32 108 -34 130 -16 201 14 51 17 137 21 477 4 414 4 414 39 487 27 53 36 85 36 122 0 54 39 151 84 211 13 17 42 74 66 128 45 104 67 127 136 146 51 14 65 29 102 111 37 83 42 86 135 93 85 6 104 15 177 82 65 61 239 154 315 170 34 8 85 25 113 39 47 24 60 25 167 23 116 -2 116 -2 150 35 127 137 11 431 -143 363z M4787 8556 c-25 -19 -67 -42 -94 -51 -33 -11 -68 -36 -113 -79 -36 -35 -94 -78 -129 -97 -61 -32 -65 -36 -104 -117 -24 -51 -57 -101 -82 -126 -58 -57 -72 -82 -80 -146 -4 -30 -18 -87 -30 -126 -33 -101 -50 -302 -47 -539 3 -203 -5 -297 -35 -417 -17 -67 -17 -67 10 -146 26 -79 26 -79 5 -153 -17 -63 -19 -87 -13 -164 16 -192 -2 -505 -35 -605 -20 -62 -21 -71 -9 -186 8 -87 8 -133 1 -165 -6 -24 -23 -93 -37 -154 -30 -128 -81 -224 -154 -292 -189 -174 -257 -258 -291 -358 -26 -75 -40 -90 -109 -116 -32 -11 -81 -42 -115 -71 -61 -54 -143 -90 -331 -147 -194 -59 -214 -88 -218 -317 -3 -194 59 -237 220 -153 97 50 186 75 332 93 129 16 136 20 185 113 28 52 38 61 98 90 52 25 76 45 111 90 35 45 63 69 130 106 101 56 184 147 244 269 19 40 50 98 69 128 18 30 40 81 49 114 10 32 43 108 75 170 79 150 94 202 120 411 21 172 22 227 4 356 -5 38 -1 58 24 115 30 69 30 69 25 663 -4 604 -2 656 34 791 9 35 16 122 19 239 4 206 8 217 72 250 50 26 56 34 82 115 31 96 66 133 110 118 113 -40 140 25 131 316 -7 230 -24 254 -124 178z M5380 7928 c-336 -94 -379 -122 -430 -283 -70 -223 -75 -250 -90 -445 -6 -74 -15 -170 -22 -213 -9 -60 -9 -92 1 -140 13 -71 0 -478 -20 -582 -6 -33 -12 -177 -13 -320 -2 -143 -6 -267 -9 -275 -4 -8 -13 -81 -22 -162 -12 -114 -24 -174 -54 -270 -22 -68 -44 -159 -50 -202 -12 -82 -18 -98 -61 -158 -15 -20 -35 -65 -44 -99 -10 -34 -44 -109 -76 -168 -32 -58 -73 -140 -91 -181 -39 -89 -42 -93 -98 -156 -24 -27 -57 -73 -73 -102 -17 -29 -46 -66 -66 -82 -21 -17 -50 -58 -67 -92 -30 -63 -30 -63 -125 -98 -116 -44 -146 -60 -230 -118 -106 -74 -182 -100 -372 -127 -23 -4 -56 -22 -90 -49 -29 -24 -74 -51 -99 -59 -26 -9 -91 -38 -145 -66 -169 -84 -365 -134 -579 -146 -196 -12 -249 -58 -274 -240 -24 -173 22 -213 209 -180 47 8 146 20 221 25 86 6 156 17 194 30 32 11 113 34 179 51 92 24 134 40 176 69 83 56 93 60 186 71 110 12 163 35 277 120 51 38 115 76 142 85 171 56 360 180 468 307 32 38 68 66 105 84 37 18 65 40 79 63 46 73 57 83 122 113 126 58 130 64 162 204 25 112 71 218 141 326 64 97 116 206 143 301 9 32 28 83 41 112 13 30 24 71 24 92 1 39 27 197 54 317 30 134 60 521 46 597 -10 58 -9 78 5 140 14 57 18 133 21 341 2 147 6 272 9 278 4 5 8 69 10 142 3 126 4 135 39 213 45 103 66 190 66 279 0 106 95 190 265 235 132 35 149 59 153 213 3 112 2 125 -18 149 -42 54 -218 85 -320 56z M4625 2595 c-33 -7 -91 -25 -130 -40 -38 -15 -98 -35 -132 -44 -100 -29 -206 -113 -275 -220 -24 -35 -64 -80 -92 -101 -68 -50 -69 -51 -106 -164 -58 -172 -130 -213 -154 -86 -24 122 -63 193 -152 270 -22 19 -57 58 -79 85 -49 62 -58 69 -119 101 -27 14 -70 43 -97 64 -36 28 -63 40 -110 49 -34 6 -96 26 -138 45 -114 52 -262 45 -481 -23 -36 -12 -86 -21 -111 -21 -87 0 -101 -8 -211 -113 -58 -56 -118 -121 -133 -145 -15 -23 -44 -52 -64 -64 -107 -64 -191 -239 -241 -503 -16 -83 1 -383 25 -445 10 -25 32 -85 50 -135 56 -157 117 -251 183 -283 49 -24 60 -36 92 -95 64 -118 145 -178 283 -209 221 -50 218 -50 367 -45 122 3 158 8 230 31 47 15 123 30 170 34 84 7 84 7 122 57 26 34 54 57 93 76 77 37 100 61 130 139 16 43 39 80 65 105 114 111 71 264 -51 182 -19 -12 -48 -44 -65 -70 -17 -26 -58 -75 -91 -110 -32 -34 -70 -81 -83 -104 -28 -50 -32 -52 -130 -58 -42 -3 -119 -16 -171 -30 -52 -14 -121 -32 -154 -41 -80 -22 -176 -13 -298 26 -58 18 -115 30 -150 30 -76 0 -81 3 -142 84 -30 39 -81 105 -114 146 -80 100 -119 165 -126 214 -4 23 -15 75 -26 116 -52 195 -48 215 45 205 43 -4 88 -1 138 9 58 12 113 14 254 10 396 -13 721 -5 778 19 54 24 82 21 156 -14 55 -26 74 -30 120 -26 50 4 197 -19 243 -38 26 -11 51 -67 81 -185 17 -65 40 -127 62 -162 19 -31 34 -60 34 -64 0 -26 47 -96 79 -118 37 -26 51 -49 86 -148 10 -31 28 -56 48 -70 18 -12 57 -46 88 -75 50 -47 64 -55 116 -63 33 -6 86 -19 119 -30 52 -18 162 -33 419 -57 49 -4 75 0 137 21 65 23 87 26 138 20 74 -8 96 4 139 80 35 62 43 68 126 86 77 16 117 55 141 135 10 37 27 69 45 85 15 14 42 37 58 52 71 63 13 166 -67 118 -16 -10 -89 -77 -162 -149 -162 -160 -195 -178 -342 -193 -57 -5 -151 -21 -209 -34 -137 -31 -156 -31 -278 11 -57 19 -147 47 -200 61 -103 29 -119 39 -160 95 -15 20 -45 58 -68 85 -144 171 -145 173 -138 244 4 44 1 86 -9 130 -37 155 -27 175 94 176 126 2 392 20 495 34 67 9 137 9 270 2 100 -5 202 -6 230 -1 91 15 188 10 251 -12 47 -16 72 -19 119 -14 33 4 110 8 170 9 124 2 146 11 175 66 50 96 34 162 -57 245 -49 45 -56 57 -69 114 -21 91 -78 196 -143 266 -31 33 -69 76 -83 96 -15 20 -60 61 -101 93 -41 31 -89 75 -107 97 -45 56 -88 73 -152 60 -77 -17 -148 -13 -260 14 -115 28 -146 29 -233 10z m476 -261 c235 -115 303 -174 443 -384 68 -101 70 -151 10 -200 -25 -22 -702 -26 -914 -5 -119 11 -182 12 -260 5 -326 -31 -436 53 -284 217 12 13 27 38 34 56 49 134 107 207 187 237 32 12 81 39 108 60 82 62 91 64 230 71 286 14 305 12 446 -57z m-2012 -14 c123 -27 139 -35 196 -89 28 -26 69 -62 92 -80 82 -63 192 -252 193 -332 0 -98 -64 -120 -183 -60 -97 49 -106 49 -177 11 -55 -30 -55 -30 -227 -30 -128 0 -206 -5 -300 -21 -95 -16 -154 -20 -228 -16 -55 3 -129 0 -165 -6 -65 -10 -66 -10 -160 32 -142 63 -152 89 -66 179 62 66 76 90 76 130 0 56 20 92 63 114 23 11 63 36 90 54 27 19 68 39 90 45 23 6 62 18 87 26 87 29 166 43 245 44 44 0 100 4 125 8 79 14 158 12 249 -9z M7042 2562 c-12 -2 -37 -22 -55 -44 -71 -89 -69 -88 -161 -103 -53 -9 -83 -44 -115 -135 -26 -75 -26 -75 -99 -100 -84 -28 -111 -51 -131 -106 -36 -105 -39 -107 -153 -139 -67 -18 -80 -34 -97 -118 -14 -63 -35 -82 -57 -52 -10 14 -14 59 -14 174 0 101 -5 177 -15 216 -8 33 -14 103 -15 156 0 168 -32 258 -88 247 -46 -9 -55 -57 -58 -302 -2 -127 -6 -265 -9 -306 -4 -46 0 -131 9 -221 13 -117 14 -159 5 -215 -26 -155 -24 -316 5 -399 33 -94 33 -133 0 -247 -54 -186 4 -371 107 -345 53 13 59 65 28 218 -25 122 -22 175 16 290 27 81 27 81 1 142 -84 198 57 358 154 176 20 -37 48 -72 78 -95 26 -19 73 -64 106 -100 32 -36 80 -76 106 -89 27 -14 58 -39 71 -57 12 -18 45 -58 73 -89 57 -62 140 -166 176 -219 53 -79 115 -129 182 -148 80 -22 87 19 24 145 -64 126 -85 152 -152 188 -44 23 -69 46 -99 89 -26 37 -53 63 -75 72 -114 49 -118 52 -131 113 -27 125 -96 216 -213 280 -124 68 -135 140 -39 258 25 31 56 83 70 117 39 99 44 106 119 157 74 49 102 78 144 148 15 25 51 59 92 87 37 25 84 67 105 92 20 26 47 54 58 62 109 80 142 218 47 202z M1060 2504 c-30 -14 -80 -31 -111 -38 -145 -34 -186 -109 -191 -346 -2 -151 -3 -149 71 -241 26 -32 65 -90 86 -129 50 -92 117 -151 310 -273 33 -22 67 -57 101 -107 35 -50 69 -86 105 -110 57 -37 55 -34 103 -188 67 -216 -41 -402 -234 -402 -43 0 -90 -4 -105 -10 -140 -53 -237 -25 -284 83 -54 122 -64 138 -100 163 -71 48 -151 20 -151 -52 0 -90 97 -195 275 -301 158 -93 418 -93 490 1 19 25 46 42 96 61 169 65 272 260 196 373 -21 31 -26 52 -29 122 -6 116 -44 201 -116 257 -27 21 -66 62 -87 91 -20 29 -66 76 -101 104 -35 27 -73 62 -84 78 -11 15 -52 44 -91 64 -129 65 -208 152 -293 321 -67 130 30 338 142 305 50 -15 102 -16 195 -5 103 13 199 -43 243 -141 36 -83 107 -93 148 -22 26 43 14 85 -51 181 -104 155 -111 159 -303 176 -158 15 -168 14 -230 -15z"/></g>
+    </g>
+    <g id="text"></g>
+  </g>
+</svg>
+</section>
+
+<section class="howto">
+<h2>複合機への入れ方と設定（Windows）</h2>
+<div class="row">
+<svg id="tray" viewBox="0 0 340 640" role="img" aria-label="手差しトレイの図。裏面を上、底を奥にして、フラップを開いて縦向きに入れる。宛名の面を上にするのは間違い">
+  <rect width="340" height="60" rx="4" fill="#5d666b"/>
+  <text x="170" y="37" text-anchor="middle" font-size="19" fill="#fff">複合機</text>
+  <rect x="10" y="60" width="320" height="380" rx="6" fill="#c5c3bd"/>
+  <g id="env"></g>
+  <path d="M170 200V112M146 138L170 110L194 138" fill="none" stroke="#c2410c" stroke-width="9"/>
+  <text x="170" y="262" text-anchor="middle" font-size="34" font-weight="bold" fill="#1c2b33">裏が上</text>
+  <g id="ok" transform="translate(48 474)"></g>
+  <g id="ng" transform="translate(202 474)"></g>
+  <circle cx="24" cy="488" r="13" fill="none" stroke="#17803d" stroke-width="5"/>
+  <path d="M168 476l24 24M192 476l-24 24" stroke="#c81e1e" stroke-width="5"/>
+</svg>
+<div class="settings">
+  <h3>1. PDFにする画面</h3>
+  <table>
+    <tr><th>送信先<td>PDFに保存
+    <tr><th>余白<td>なし
+    <tr><th>倍率<td>100
+    <tr><th>ヘッダーとフッター<td>オフ
+  </table>
+  <h3>2. 複合機のパネル（手差しトレイ）</h3>
+  <table>
+    <tr><th>用紙サイズ<td class="size">
+    <tr><th>用紙タイプ<td>封筒
+  </table>
+  <h3>3. Adobe Readerの印刷画面</h3>
+  <table>
+    <tr><th>プリンター<td>SHARP BP-60C31
+    <tr><th>サイズ<td>実際のサイズ
+  </table>
+  <h3>4. 「プロパティ」の中</h3>
+  <table>
+    <tr><th>［メイン］原稿サイズ<td class="size">
+    <tr><th>［メイン］原稿の向き<td>たて（180度回転は選ばない）
+    <tr><th>［メイン］両面<td>しない
+    <tr><th>［給紙］出力用紙サイズ<td>原稿サイズと同じ
+    <tr><th>［給紙］給紙トレイ<td>手差しトレイ
+    <tr><th>［給紙］用紙タイプ<td>封筒
+    <tr><th>カラーモード<td id="color">
+  </table>
+  <p>初めてのパソコンや封筒では、封筒と同じ大きさ（<span id="mm"></span>）に切った普通紙で1枚試す。</p>
+</div>
+</div>
+</section>
+</main>
+<script>
+// 単位はすべてmm、封筒の左上から。y は文字の下端。
+// 長3は2026-12-24のスキャン実測と、BP-60C31（Macから印刷）で合った補正値。
+// 角2は実機でまだ試していない。向きは長3と同じ置き方なので同じにしてある。
+// sender は差出人欄の [左, 上, 倍率]。長3は自社封筒の印字と同じ位置・大きさ。
+const KINDS = {
+  naga3: { w: 120, h: 235, size: '長形3号', printed: true,
+    boxX: [66.9, 74.0, 81.1, 88.6, 95.3, 102.0, 109.0], zip: [18.5, 6],
+    x: 16, max: 96, addr: [67, 5.64, 8], tel: [76, 4.23], name: [26, 110, 9.88, 86], sender: [18.9, 183.3, 1],
+    adjust: { dx: -1, dy: 1, rot: true } },
+  naga3w: { w: 120, h: 235, size: '長形3号', printed: false,
+    x: 16, max: 96, zip: [0, 5.64], addr: [67, 5.64, 8], tel: [76, 4.23], name: [26, 110, 9.88, 86], sender: [18.9, 183.3, 1],
+    adjust: { dx: -1, dy: 1, rot: true } },
+  kaku2: { w: 240, h: 332, size: '角形2号', printed: false,
+    x: 40, max: 180, zip: [0, 8], addr: [125, 8.5, 13], tel: [139, 6.5], name: [58, 185, 15, 162], sender: [57.3, 254, 1.5],
+    adjust: { dx: 0, dy: 0, rot: true } },
+};
+const $ = id => document.getElementById(id);
+let kind, K;
+
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem('envelope-adjust-v2')) || {}; } catch {}
+
+function svg(tag, attrs, parent) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return parent.appendChild(e);
+}
+function line(x, y, s, size, max, parent = $('text')) {
+  const t = svg('text', { x, y, 'font-size': size }, parent);
+  t.textContent = s;
+  const w = t.getComputedTextLength();
+  if (w > max) t.setAttribute('font-size', size * max / w * 0.99);
+}
+// 封筒の絵。裏は口の線とフラップの内側が見え、表は宛名と差出人が見える
+function envelope(g, w, h, back) {
+  const f = h * 0.15, stroke = { stroke: '#51626b', 'stroke-width': 1.5 };
+  const paper = K.printed ? '#cbe4fd' : '#fff', inside = K.printed ? '#9fc3e4' : '#d9dee1';
+  svg('path', { d: `M0 ${h - f}V${h}L${w * .07} ${h + f}H${w * .93}L${w} ${h}V${h - f}Z`, fill: back ? inside : paper, ...stroke }, g);
+  svg('path', { d: back ? `M0 0H${w}V${h}Q${w / 2} ${h - f * .5} 0 ${h}Z` : `M0 0H${w}V${h}H0Z`, fill: paper, ...stroke }, g);
+  if (back) return;
+  // 底が奥なので、宛名は上下逆に見える
+  const t = svg('g', { transform: `rotate(180 ${w / 2} ${h / 2})`, fill: '#1c2b33', 'text-anchor': 'middle' }, g);
+  svg('text', { x: w / 2, y: h * .3, 'font-size': 9 }, t).textContent = '〒000-0000';
+  svg('text', { x: w / 2, y: h * .52, 'font-size': 14, 'font-weight': 'bold' }, t).textContent = '○○ 様';
+  svg('rect', { x: w * .16, y: h * .76, width: w * .68, height: h * .15, rx: 2, fill: 'none', stroke: '#2f7a92' }, t);
+}
+function setKind(k) {
+  kind = k; K = KINDS[k];
+  const a = { ...K.adjust, ...saved[k] };
+  $('dx').value = a.dx; $('dy').value = a.dy; $('rot').checked = a.rot;
+  $('preview').setAttribute('viewBox', `0 0 ${K.w} ${K.h}`);
+  $('preview').classList.toggle('blue', K.printed);
+  $('boxes').style.display = K.printed ? '' : 'none';
+  $('senderRow').style.display = K.printed ? 'none' : '';
+  const [sx, sy, scale] = K.sender;
+  $('sender').setAttribute('transform', `translate(${sx} ${sy}) scale(${scale})`);
+  $('page').textContent = `@page { size: ${K.w}mm ${K.h}mm; margin: 0 }
+@media print { html, body { width: ${K.w}mm; height: ${K.h}mm; overflow: hidden } #preview { width: ${K.w}mm; height: ${K.h}mm } }`;
+  document.querySelectorAll('.size').forEach(e => e.textContent = K.size);
+  $('mm').textContent = `${K.w}×${K.h}mm`;
+  // 差し込み図と、その下の ○裏が上 / ×宛名が上
+  const bw = K.w === 120 ? 180 : 256, bh = K.w === 120 ? 296 : 290;
+  $('env').replaceChildren();
+  for (const x of [158 - bw / 2, 170 + bw / 2]) svg('rect', { x, y: 84, width: 12, height: 90, rx: 3, fill: '#8d8a82' }, $('env'));
+  envelope(svg('g', { transform: `translate(${170 - bw / 2} 72)` }, $('env')), bw, bh, true);
+  const w = K.w === 120 ? 66 : 92, h = 118;
+  $('ok').replaceChildren(); $('ng').replaceChildren();
+  envelope($('ok'), w, h, true);
+  envelope($('ng'), w, h, false);
+}
+function draw() {
+  $('text').replaceChildren();
+  // 自社封筒は印字済みなので、見本にだけ出して印刷しない
+  const printSender = !K.printed && $('senderOn').checked;
+  $('sender').classList.toggle('preprinted', K.printed);
+  $('sender').style.display = K.printed || printSender ? '' : 'none';
+  $('color').textContent = printSender ? 'カラー' : '白黒';
+  const zip = $('zip').value.normalize('NFKC').replace(/\D/g, '');
+  $('zip').setCustomValidity(zip.length === 7 ? '' : '数字7けたで入れてください');
+  const addr = $('addr').value.split('\n').map(s => s.trim()).filter(Boolean);
+  $('addr').setCustomValidity(addr.length > 5 ? '5行までにしてください' : '');
+  const [ay, asize, step] = K.addr;
+  const top = ay - (Math.max(addr.length, 1) - 1) * step;
+  if (K.boxX) [...zip].slice(0, 7).forEach((d, i) =>
+    svg('text', { x: K.boxX[i], y: K.zip[0], 'font-size': K.zip[1], 'text-anchor': 'middle' }, $('text')).textContent = d);
+  else if (zip) line(K.x, top - step, '〒' + zip.slice(0, 3) + '-' + zip.slice(3, 7), K.zip[1], K.max);
+  addr.forEach((s, i) => line(K.x, top + i * step, s, asize, K.max));
+  if ($('tel').value.trim()) line(K.x, K.tel[0], '電話　' + $('tel').value.trim(), K.tel[1], K.max);
+  const name = $('name').value.trim();
+  if (name) line(K.name[0], K.name[1], name + ($('hon').value && '　' + $('hon').value), K.name[2], K.name[3]);
+}
+// 差出人欄（自社封筒の印字をスキャンから写したもの）: x, y, 文字, 大きさ, 最大幅
+[[15.9, 10.8, '株式会社シーク', 6.64, 47],
+ [2.4, 16.8, '本社', 2.8, 12],
+ [16, 16.8, '〒104-0033', 2.9, 60],
+ [16, 19.6, '東京都中央区新川1-3-8 麻里伊ビル3階', 2.9, 65],
+ [16, 22.4, 'TEL：03-5541-9730', 2.9, 32], [50.3, 22.4, 'FAX：03-5541-9731', 2.9, 31],
+ [2.4, 25.5, '静岡工場', 2.8, 12],
+ [16, 25.5, '〒426-0013', 2.9, 60],
+ [16, 28.3, '静岡県藤枝市立花1-2-50', 2.9, 65],
+ [16, 31.2, 'TEL：054-644-4310', 2.9, 32], [50.3, 31.2, 'FAX：054-644-4311', 2.9, 31],
+].forEach(a => line(...a, $('sender')));
+KINDS.naga3.boxX.forEach(x => svg('rect', { x: x - 3, y: 12, width: 6, height: 8.8 }, $('boxes')));
+
+$('kind').addEventListener('change', e => { setKind(e.target.value); draw(); });
+$('adjust').addEventListener('input', () => {
+  saved[kind] = { dx: $('dx').valueAsNumber || 0, dy: $('dy').valueAsNumber || 0, rot: $('rot').checked };
+  localStorage.setItem('envelope-adjust-v2', JSON.stringify(saved));
+});
+$('f').addEventListener('input', draw);
+// 印刷のときだけ補正と180°回転をかける（画面の見本は読める向きのまま）
+addEventListener('beforeprint', () => {
+  const move = `translate(${$('dx').valueAsNumber || 0} ${$('dy').valueAsNumber || 0})`;
+  $('out').setAttribute('transform', ($('rot').checked ? `rotate(180 ${K.w / 2} ${K.h / 2}) ` : '') + move);
+});
+addEventListener('afterprint', () => $('out').removeAttribute('transform'));
+$('f').addEventListener('submit', e => {
+  e.preventDefault();
+  document.title = '封筒宛名_' + $('name').value.trim();  // PDFのファイル名になる
+  print();
+});
+setKind(document.querySelector('[name=kind]:checked').value);  // 再読込でブラウザが選択を復元しても合わせる
+draw();
+</script>
+</html>
