@@ -4,75 +4,98 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>封筒の宛名印刷</title>
 <style>
+:root { --green: #2d5016; --line: #c3cbbd; --desk: #e3e8df; --ink: #1d241a }
 * { box-sizing: border-box }
-body { margin: 0; font: 15px/1.5 "BIZ UDPGothic", "Hiragino Sans", Meiryo, sans-serif; color: #1c2b33; background: #eef1f2 }
-main { max-width: 1500px; margin: 0 auto; padding: 20px 28px; display: grid; grid-template-columns: 9fr 11fr; gap: 0 32px }
-h1 { grid-column: 1 / -1 }
-.row { display: flex; gap: 28px }
-form, .settings { flex: 1; min-width: 0 }
-@media (max-width: 1000px) { main { display: block } .howto { margin-top: 32px } }
-h1 { font-size: 22px; margin: 0 0 16px }
-h2 { font-size: 18px; margin: 0 0 12px }
-.howto { border-left: 1px solid #b9c4c9; padding-left: 32px }
-h3 { font-size: 15px; margin: 0 0 4px }
-label { display: block; margin-bottom: 14px }
-input, textarea, select, button { font: inherit; color: inherit; padding: 8px 10px; border: 1px solid #8b9aa2; border-radius: 4px; background: #fff }
-label > input:not([type=checkbox], [type=radio]), textarea { display: block; width: 100% }
-fieldset { border: 0; padding: 0; margin: 0 0 16px; display: flex; flex-wrap: wrap; gap: 4px 20px }
-fieldset label { margin: 0; cursor: pointer }
+body { margin: 0; font: 15px/1.5 "BIZ UDPGothic", "Hiragino Sans", Meiryo, sans-serif; color: var(--ink); background: #fff }
+header { display: flex; align-items: baseline; gap: 24px; padding: 14px max(28px, 50% - 792px); border-bottom: 3px solid var(--green) }
+h1 { font-size: 21px; margin: 0; color: var(--green) }
+header a { color: var(--green); font-size: 14px }
+main { max-width: 1640px; margin: 0 auto; padding: 22px 28px 32px; display: grid; grid-template-columns: minmax(270px, 9fr) minmax(250px, 8fr) minmax(250px, 8fr) minmax(330px, 10fr); gap: 32px }
+@media (max-width: 1180px) { main { grid-template-columns: 1fr 1fr } }
+@media (max-width: 640px) { main { grid-template-columns: 1fr } }
+h2 { font-size: 17px; margin: 0 0 10px; color: var(--green) }
+form h2:not(:first-child) { margin-top: 24px }
+label { display: block }
+.field { margin-bottom: 10px }
+input, textarea, select, button { font: inherit; color: inherit; border: 1px solid #7f8c78; border-radius: 4px; background: #fff; padding: 7px 10px }
+.field > input, textarea { display: block; width: 100% }
+input[type=radio], input[type=checkbox] { accent-color: var(--green); width: 17px; height: 17px; margin: 0; flex: none }
+fieldset { border: 0; padding: 0; margin: 0 }
+legend { padding: 16px 0 6px }
+.sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+.sizes label { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 138px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; text-align: center }
+.sizes input { position: absolute; opacity: 0 }
+.sizes i { display: block; border: 1.5px solid #6d7a66; border-radius: 1px; background: #fff; margin-bottom: 6px }
+.sizes b { font-size: 16px; line-height: 1.3 }
+.sizes small { font-size: 13px }
+.senders label { display: flex; align-items: center; gap: 9px; padding: 8px 11px; border: 1px solid var(--line); margin-top: -1px; cursor: pointer }
+.sizes label:has(:checked), .senders label:has(:checked) { border-color: var(--green); background: #edf4e6; box-shadow: inset 0 0 0 1px var(--green); position: relative }
+.senders [hidden] { display: none }
 .name { display: flex; gap: 8px; align-items: end }
-.name label:first-child { flex: 1 }
-button { background: #17657f; border-color: #17657f; color: #fff; padding: 10px 28px; cursor: pointer }
-:focus-visible { outline: 3px solid #e09a2b; outline-offset: 1px }
-details { margin-top: 20px }
+.name label:first-child { flex: 1; min-width: 0 }
+.name input { width: 100% }
+button { width: 100%; margin-top: 8px; padding: 12px; font-size: 17px; font-weight: bold; background: var(--green); border-color: var(--green); color: #fff; cursor: pointer }
+button:hover { background: #3d6b20 }
+button:disabled { opacity: .6; cursor: wait }
+#done { min-height: 1.5em; margin: 8px 0 0; color: var(--green); font-weight: bold; overflow-wrap: anywhere }
+:focus-visible, label:has(:focus-visible) { outline: 3px solid #e0862b; outline-offset: 1px }
+label :focus-visible[type=radio] { outline: 0 }
+details { margin-top: 12px }
 summary { cursor: pointer }
-#adjust input[type=number] { display: inline-block; width: 90px }
-table { border-collapse: collapse; width: 100%; margin-bottom: 14px; background: #fff }
-th, td { border: 1px solid #b9c4c9; padding: 4px 10px; text-align: left }
-th { font-weight: normal; width: 54% }
-td { font-weight: bold }
-#preview, #tray { width: 270px; flex: none; height: auto; align-self: flex-start }
-#preview { background: #fff; box-shadow: 0 1px 6px #0004 }
+details label { margin-top: 8px }
+details input[type=number] { width: 84px }
+.desk { background: var(--desk); border-radius: 6px; padding: 24px; align-self: start; text-align: center }
+#preview { display: block; width: 100%; max-width: 330px; margin: 0 auto; background: #fff; box-shadow: 0 2px 10px #0003 }
 #preview.blue { background: #cbe4fd }
-svg text { font-family: "BIZ UDPGothic", "Hiragino Sans", Meiryo, sans-serif }
-@media print {
-  body { background: none }
-  main { display: block; padding: 0; margin: 0; max-width: none }
-  .row { display: block }
-  h1, form, .howto, .preprinted { display: none }
-  #preview, #preview.blue { display: block; max-width: none; background: none; box-shadow: none }
-}
+.already { opacity: .42 }
+.desk p { margin: 14px 0 0; font-size: 14px }
+#tray { display: block; width: 100%; max-width: 330px; margin: 0 auto 18px }
+table { border-collapse: collapse; width: 100% }
+th, td { border-bottom: 1px solid var(--line); padding: 7px 4px; text-align: left; vertical-align: baseline }
+th { font-weight: normal; width: 46% }
+td { font-weight: bold }
+h3 { font-size: 15px; margin: 18px 0 0; padding: 5px 9px; background: var(--desk) }
+h2 + h3 { margin-top: 0 }
+td small { display: block; font-weight: normal; font-size: 13px }
+.steps p { margin: 14px 0 0 }
 </style>
-<style id="page"></style>
+<header><h1>封筒の宛名印刷</h1><a href="index.html">ツール一覧</a></header>
 <main>
-<h1>封筒の宛名印刷</h1>
-<section class="row">
 <form id="f">
-  <fieldset id="kind" aria-label="封筒">
-    <label><input type="radio" name="kind" value="naga3" checked> 長3（自社封筒）</label>
-    <label><input type="radio" name="kind" value="naga3w"> 長3（無地）</label>
-    <label><input type="radio" name="kind" value="kaku2"> 角2（無地）</label>
+  <h2>1. 封筒を選ぶ</h2>
+  <fieldset class="sizes" id="sizes" aria-label="封筒のサイズ">
+    <label><input type="radio" name="size" value="naga3" checked><i style="width:27px;height:53px"></i><b>長形3号</b><small>A4を三つ折り</small></label>
+    <label><input type="radio" name="size" value="kaku2"><i style="width:54px;height:75px"></i><b>角形2号</b><small>A4をそのまま</small></label>
   </fieldset>
-  <label>郵便番号<input id="zip" inputmode="numeric" autocomplete="off" required></label>
-  <label>住所<textarea id="addr" rows="3" required></textarea></label>
-  <label>電話<input id="tel" autocomplete="off"></label>
-  <div class="name">
+  <fieldset class="senders" id="senders">
+    <legend>シークの社名・住所</legend>
+    <label id="printedRow"><input type="radio" name="sender" value="printed" checked>封筒に印刷してある</label>
+    <label><input type="radio" name="sender" value="print">宛名と一緒に印刷する</label>
+    <label><input type="radio" name="sender" value="none">入れない</label>
+  </fieldset>
+
+  <h2>2. 宛名を入れる</h2>
+  <label class="field">郵便番号<input id="zip" inputmode="numeric" autocomplete="off" required></label>
+  <label class="field">住所<textarea id="addr" rows="2" required></textarea></label>
+  <label class="field">電話（なくてもよい）<input id="tel" autocomplete="off"></label>
+  <div class="name field">
     <label>宛名<input id="name" autocomplete="off" required></label>
-    <label><select id="hon" aria-label="敬称"><option>様<option>御中<option value="">なし</select></label>
+    <select id="hon" aria-label="敬称"><option>様<option>御中<option value="">なし</select>
   </div>
-  <label id="senderRow"><input type="checkbox" id="senderOn" checked> 差出人（株式会社シーク）も印字する</label>
-  <button>PDFにする</button>
+  <button id="make">PDFを作る</button>
+  <p id="done" role="status"></p>
   <details id="adjust">
-    <summary>位置の調整</summary>
-    <p>
-      <label>右へ <input type="number" id="dx" step="0.5" required> mm（左はマイナス）</label>
-      <label>下へ <input type="number" id="dy" step="0.5" required> mm（上はマイナス）</label>
-      <label><input type="checkbox" id="rot"> 180°回す</label>
-    </p>
+    <summary>印刷の位置がずれるとき</summary>
+    <label>右へ <input type="number" id="dx" step="0.5" required> mm（左はマイナス）</label>
+    <label>下へ <input type="number" id="dy" step="0.5" required> mm（上はマイナス）</label>
+    <label><input type="checkbox" id="rot"> 180°回す</label>
   </details>
 </form>
-<svg id="preview" role="img" aria-label="仕上がり見本">
-  <g class="preprinted" fill="none" stroke="#e58a86" stroke-width=".4" id="boxes"></g>
+
+<div class="desk">
+<svg id="preview" role="img" aria-label="仕上がり見本" font-family="'BIZ UDPGothic', 'Hiragino Sans', Meiryo, sans-serif">
+  <g class="screen already" fill="none" stroke="#e0443c" stroke-width=".5" id="boxes"></g>
+  <g id="sample" class="screen" fill="#7d8879"></g>
   <g id="out">
     <g id="sender" fill="#2f7a92" font-weight="bold">
       <rect width="83.6" height="35" rx="2" fill="none" stroke="#2f7a92" stroke-width=".7"/>
@@ -81,75 +104,72 @@ svg text { font-family: "BIZ UDPGothic", "Hiragino Sans", Meiryo, sans-serif }
     <g id="text"></g>
   </g>
 </svg>
-</section>
+<p id="note">薄い色は、封筒に印刷してある部分</p>
+</div>
 
-<section class="howto">
-<h2>複合機への入れ方と設定（Windows）</h2>
-<div class="row">
-<svg id="tray" viewBox="0 0 340 640" role="img" aria-label="手差しトレイの図。裏面を上、底を奥にして、フラップを開いて縦向きに入れる。宛名の面を上にするのは間違い">
-  <rect width="340" height="60" rx="4" fill="#5d666b"/>
-  <text x="170" y="37" text-anchor="middle" font-size="19" fill="#fff">複合機</text>
-  <rect x="10" y="60" width="320" height="380" rx="6" fill="#c5c3bd"/>
+<section class="steps">
+<h2>3. 複合機に封筒を入れる</h2>
+<svg id="tray" viewBox="0 0 340 640" role="img" aria-label="手差しトレイの図。裏面を上、底を奥にして、フラップを開いて縦向きに入れる。宛名の面を上にするのは間違い" font-family="'BIZ UDPGothic', 'Hiragino Sans', Meiryo, sans-serif">
+  <rect width="340" height="60" rx="4" fill="#4d564a"/>
+  <text x="170" y="37" text-anchor="middle" font-size="19" fill="#fff">複合機の手差しトレイ</text>
+  <rect x="10" y="60" width="320" height="380" rx="6" fill="#c9cdc5"/>
   <g id="env"></g>
-  <path d="M170 200V112M146 138L170 110L194 138" fill="none" stroke="#c2410c" stroke-width="9"/>
-  <text x="170" y="262" text-anchor="middle" font-size="34" font-weight="bold" fill="#1c2b33">裏が上</text>
+  <path d="M170 200V112M146 138L170 110L194 138" fill="none" stroke="#d9600f" stroke-width="9"/>
+  <text x="170" y="262" text-anchor="middle" font-size="34" font-weight="bold" fill="#1d241a">裏が上</text>
   <g id="ok" transform="translate(48 474)"></g>
   <g id="ng" transform="translate(202 474)"></g>
   <circle cx="24" cy="488" r="13" fill="none" stroke="#17803d" stroke-width="5"/>
   <path d="M168 476l24 24M192 476l-24 24" stroke="#c81e1e" stroke-width="5"/>
 </svg>
-<div class="settings">
-  <h3>1. PDFにする画面</h3>
-  <table>
-    <tr><th>送信先<td>PDFに保存
-    <tr><th>余白<td>なし
-    <tr><th>倍率<td>100
-    <tr><th>ヘッダーとフッター<td>オフ
-  </table>
-  <h3>2. 複合機のパネル（手差しトレイ）</h3>
-  <table>
-    <tr><th>用紙サイズ<td class="size">
-    <tr><th>用紙タイプ<td>封筒
-  </table>
-  <h3>3. Adobe Readerの印刷画面</h3>
-  <table>
-    <tr><th>プリンター<td>SHARP BP-60C31
-    <tr><th>サイズ<td>実際のサイズ
-  </table>
-  <h3>4. 「プロパティ」の中</h3>
-  <table>
-    <tr><th>［メイン］原稿サイズ<td class="size">
-    <tr><th>［メイン］原稿の向き<td>たて（180度回転は選ばない）
-    <tr><th>［メイン］両面<td>しない
-    <tr><th>［給紙］出力用紙サイズ<td>原稿サイズと同じ
-    <tr><th>［給紙］給紙トレイ<td>手差しトレイ
-    <tr><th>［給紙］用紙タイプ<td>封筒
-    <tr><th>カラーモード<td id="color">
-  </table>
-  <p>初めてのパソコンや封筒では、封筒と同じ大きさ（<span id="mm"></span>）に切った普通紙で1枚試す。</p>
-</div>
-</div>
+<h3>複合機のパネル（手差しの設定）</h3>
+<table>
+  <tr><th>用紙サイズ<td class="size">
+  <tr><th>用紙タイプ<td>封筒
+</table>
+</section>
+
+<section class="steps">
+<h2>4. PDFを印刷する（Windows）</h2>
+<h3>Adobe Readerの印刷画面</h3>
+<table>
+  <tr><th>プリンター<td>SHARP BP-60C31
+  <tr><th>サイズ<td>実際のサイズ
+</table>
+<h3>「プロパティ」の［メイン］</h3>
+<table>
+  <tr><th>原稿サイズ<td class="size">
+  <tr><th>原稿の向き<td>たて<small>「180度回転」は選ばない</small>
+  <tr><th>両面<td>しない
+  <tr><th>カラーモード<td id="color">
+</table>
+<h3>「プロパティ」の［給紙］</h3>
+<table>
+  <tr><th>出力用紙サイズ<td>原稿サイズと同じ
+  <tr><th>給紙トレイ<td>手差しトレイ
+  <tr><th>用紙タイプ<td>封筒
+</table>
+<p id="upside">PDFは上下逆さまに開きますが、そのまま印刷してください。</p>
+<p>初めてのパソコンでは、<span id="mm"></span>に切った普通紙で1枚試してください。</p>
 </section>
 </main>
 <script>
 // 単位はすべてmm、封筒の左上から。y は文字の下端。
-// 長3は2026-12-24のスキャン実測と、BP-60C31（Macから印刷）で合った補正値。
-// 角2は実機でまだ試していない。向きは長3と同じ置き方なので同じにしてある。
-// sender は差出人欄の [左, 上, 倍率]。長3は自社封筒の印字と同じ位置・大きさ。
-const KINDS = {
-  naga3: { w: 120, h: 235, size: '長形3号', printed: true,
-    boxX: [66.9, 74.0, 81.1, 88.6, 95.3, 102.0, 109.0], zip: [18.5, 6],
-    x: 16, max: 96, addr: [67, 5.64, 8], tel: [76, 4.23], name: [26, 110, 9.88, 86], sender: [18.9, 183.3, 1],
+// 長形3号は2026-12-24のスキャン実測と、BP-60C31（Macから印刷）で合った補正値。
+// 角形2号は実機でまだ試していない。向きは長形3号と同じ置き方なので同じにしてある。
+// sender は社名・住所の枠の [左, 上, 倍率]。長形3号は自社封筒の印刷と同じ位置・大きさ。
+const SIZES = {
+  naga3: { w: 120, h: 235, size: '長形3号',
+    x: 16, max: 96, zip: 5.64, addr: [67, 5.64, 8], tel: [76, 4.23], name: [26, 110, 9.88, 86], sender: [18.9, 183.3, 1],
     adjust: { dx: -1, dy: 1, rot: true } },
-  naga3w: { w: 120, h: 235, size: '長形3号', printed: false,
-    x: 16, max: 96, zip: [0, 5.64], addr: [67, 5.64, 8], tel: [76, 4.23], name: [26, 110, 9.88, 86], sender: [18.9, 183.3, 1],
-    adjust: { dx: -1, dy: 1, rot: true } },
-  kaku2: { w: 240, h: 332, size: '角形2号', printed: false,
-    x: 40, max: 180, zip: [0, 8], addr: [125, 8.5, 13], tel: [139, 6.5], name: [58, 185, 15, 162], sender: [57.3, 254, 1.5],
+  kaku2: { w: 240, h: 332, size: '角形2号',
+    x: 40, max: 180, zip: 8, addr: [125, 8.5, 13], tel: [139, 6.5], name: [58, 185, 15, 162], sender: [57.3, 254, 1.5],
     adjust: { dx: 0, dy: 0, rot: true } },
 };
+// 自社封筒（長形3号）の郵便番号の枠の中心
+const BOX_X = [66.9, 74.0, 81.1, 88.6, 95.3, 102.0, 109.0];
 const $ = id => document.getElementById(id);
-let kind, K;
+const picked = name => document.querySelector(`[name=${name}]:checked`).value;
+let K;
 
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem('envelope-adjust-v2')) || {}; } catch {}
@@ -159,7 +179,7 @@ function svg(tag, attrs, parent) {
   for (const k in attrs) e.setAttribute(k, attrs[k]);
   return parent.appendChild(e);
 }
-function line(x, y, s, size, max, parent = $('text')) {
+function line(x, y, s, size, max, parent) {
   const t = svg('text', { x, y, 'font-size': size }, parent);
   t.textContent = s;
   const w = t.getComputedTextLength();
@@ -178,24 +198,31 @@ function envelope(g, w, h, back) {
   svg('text', { x: w / 2, y: h * .52, 'font-size': 14, 'font-weight': 'bold' }, t).textContent = '○○ 様';
   svg('rect', { x: w * .16, y: h * .76, width: w * .68, height: h * .15, rx: 2, fill: 'none', stroke: '#2f7a92' }, t);
 }
-function setKind(k) {
-  kind = k; K = KINDS[k];
-  const a = { ...K.adjust, ...saved[k] };
+function setSize() {
+  const size = picked('size');
+  // 社名入りの封筒は長形3号だけ
+  $('printedRow').hidden = size !== 'naga3';
+  if (size !== 'naga3' && picked('sender') === 'printed') document.querySelector('[value=print]').checked = true;
+  K = { ...SIZES[size], printed: picked('sender') === 'printed' };
+  const a = { ...K.adjust, ...saved[size] };
   $('dx').value = a.dx; $('dy').value = a.dy; $('rot').checked = a.rot;
+  $('upside').hidden = !a.rot;
   $('preview').setAttribute('viewBox', `0 0 ${K.w} ${K.h}`);
   $('preview').classList.toggle('blue', K.printed);
-  $('boxes').style.display = K.printed ? '' : 'none';
-  $('senderRow').style.display = K.printed ? 'none' : '';
+  $('boxes').style.display = $('note').style.display = K.printed ? '' : 'none';
   const [sx, sy, scale] = K.sender;
   $('sender').setAttribute('transform', `translate(${sx} ${sy}) scale(${scale})`);
-  $('page').textContent = `@page { size: ${K.w}mm ${K.h}mm; margin: 0 }
-@media print { html, body { width: ${K.w}mm; height: ${K.h}mm; overflow: hidden } #preview { width: ${K.w}mm; height: ${K.h}mm } }`;
+  // 社名入りの封筒では見本に薄く出すだけで、PDFには入れない（screen は画面だけ）
+  $('sender').classList.toggle('screen', K.printed);
+  $('sender').classList.toggle('already', K.printed);
+  $('sender').style.display = picked('sender') === 'none' ? 'none' : '';
+  $('color').textContent = picked('sender') === 'print' ? 'カラー' : '白黒';
   document.querySelectorAll('.size').forEach(e => e.textContent = K.size);
   $('mm').textContent = `${K.w}×${K.h}mm`;
   // 差し込み図と、その下の ○裏が上 / ×宛名が上
   const bw = K.w === 120 ? 180 : 256, bh = K.w === 120 ? 296 : 290;
   $('env').replaceChildren();
-  for (const x of [158 - bw / 2, 170 + bw / 2]) svg('rect', { x, y: 84, width: 12, height: 90, rx: 3, fill: '#8d8a82' }, $('env'));
+  for (const x of [158 - bw / 2, 170 + bw / 2]) svg('rect', { x, y: 84, width: 12, height: 90, rx: 3, fill: '#858c80' }, $('env'));
   envelope(svg('g', { transform: `translate(${170 - bw / 2} 72)` }, $('env')), bw, bh, true);
   const w = K.w === 120 ? 66 : 92, h = 118;
   $('ok').replaceChildren(); $('ng').replaceChildren();
@@ -203,25 +230,24 @@ function setKind(k) {
   envelope($('ng'), w, h, false);
 }
 function draw() {
-  $('text').replaceChildren();
-  // 自社封筒は印字済みなので、見本にだけ出して印刷しない
-  const printSender = !K.printed && $('senderOn').checked;
-  $('sender').classList.toggle('preprinted', K.printed);
-  $('sender').style.display = K.printed || printSender ? '' : 'none';
-  $('color').textContent = printSender ? 'カラー' : '白黒';
+  $('text').replaceChildren(); $('sample').replaceChildren();
+  // 未入力の欄は、灰色の見本を画面にだけ出す
+  const put = s => s ? $('text') : $('sample');
   const zip = $('zip').value.normalize('NFKC').replace(/\D/g, '');
   $('zip').setCustomValidity(zip.length === 7 ? '' : '数字7けたで入れてください');
   const addr = $('addr').value.split('\n').map(s => s.trim()).filter(Boolean);
   $('addr').setCustomValidity(addr.length > 5 ? '5行までにしてください' : '');
+  const name = $('name').value.trim();
+  $('name').setCustomValidity(name ? '' : '宛名を入れてください');
   const [ay, asize, step] = K.addr;
   const top = ay - (Math.max(addr.length, 1) - 1) * step;
-  if (K.boxX) [...zip].slice(0, 7).forEach((d, i) =>
-    svg('text', { x: K.boxX[i], y: K.zip[0], 'font-size': K.zip[1], 'text-anchor': 'middle' }, $('text')).textContent = d);
-  else if (zip) line(K.x, top - step, '〒' + zip.slice(0, 3) + '-' + zip.slice(3, 7), K.zip[1], K.max);
-  addr.forEach((s, i) => line(K.x, top + i * step, s, asize, K.max));
-  if ($('tel').value.trim()) line(K.x, K.tel[0], '電話　' + $('tel').value.trim(), K.tel[1], K.max);
-  const name = $('name').value.trim();
-  if (name) line(K.name[0], K.name[1], name + ($('hon').value && '　' + $('hon').value), K.name[2], K.name[3]);
+  const z = zip || '0000000';
+  if (K.printed) [...z].slice(0, 7).forEach((d, i) =>
+    svg('text', { x: BOX_X[i], y: 18.5, 'font-size': 6, 'text-anchor': 'middle' }, put(zip)).textContent = d);
+  else line(K.x, top - step, '〒' + z.slice(0, 3) + '-' + z.slice(3, 7), K.zip, K.max, put(zip));
+  (addr.length ? addr : ['住所']).forEach((s, i) => line(K.x, top + i * step, s, asize, K.max, put(addr.length)));
+  if ($('tel').value.trim()) line(K.x, K.tel[0], '電話　' + $('tel').value.trim(), K.tel[1], K.max, $('text'));
+  line(K.name[0], K.name[1], (name || '宛名') + ($('hon').value && '　' + $('hon').value), K.name[2], K.name[3], put(name));
 }
 // 差出人欄（自社封筒の印字をスキャンから写したもの）: x, y, 文字, 大きさ, 最大幅
 [[15.9, 10.8, '株式会社シーク', 6.64, 47],
@@ -234,26 +260,88 @@ function draw() {
  [16, 28.3, '静岡県藤枝市立花1-2-50', 2.9, 65],
  [16, 31.2, 'TEL：054-644-4310', 2.9, 32], [50.3, 31.2, 'FAX：054-644-4311', 2.9, 31],
 ].forEach(a => line(...a, $('sender')));
-KINDS.naga3.boxX.forEach(x => svg('rect', { x: x - 3, y: 12, width: 6, height: 8.8 }, $('boxes')));
+BOX_X.forEach(x => svg('rect', { x: x - 3, y: 12, width: 6, height: 8.8 }, $('boxes')));
 
-$('kind').addEventListener('change', e => { setKind(e.target.value); draw(); });
-$('adjust').addEventListener('input', () => {
-  saved[kind] = { dx: $('dx').valueAsNumber || 0, dy: $('dy').valueAsNumber || 0, rot: $('rot').checked };
-  localStorage.setItem('envelope-adjust-v2', JSON.stringify(saved));
+// PDFを直接作る。文字の書体を埋め込まずに済むよう、黒と社名の色を1色ずつ600dpiの白黒画像にして重ねる
+const DPI = 600;
+async function mask(id) {
+  const copy = $('preview').cloneNode(true), W = Math.round(K.w / 25.4 * DPI), H = Math.round(K.h / 25.4 * DPI);
+  copy.querySelectorAll('.screen').forEach(e => e.remove());
+  copy.querySelectorAll('#out > g').forEach(e => e.id === id || e.remove());
+  copy.querySelector('#out').setAttribute('transform',
+    ($('rot').checked ? `rotate(180 ${K.w / 2} ${K.h / 2}) ` : '') + `translate(${$('dx').valueAsNumber} ${$('dy').valueAsNumber})`);
+  copy.setAttribute('width', W); copy.setAttribute('height', H);
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copy));
+  await img.decode();
+  const c = Object.assign(document.createElement('canvas'), { width: W, height: H });
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, W, H);
+  const row = Math.ceil(W / 8), bits = new Uint8Array(row * H);
+  for (let y = 0; y < H; y += 500) {
+    const h = Math.min(500, H - y), px = ctx.getImageData(0, y, W, h).data;
+    for (let i = 0; i < W * h; i++) if (px[i * 4 + 3] > 127) {
+      const x = i % W;
+      bits[(y + (i - x) / W) * row + (x >> 3)] |= 128 >> (x & 7);
+    }
+  }
+  const data = await new Response(new Blob([bits]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer();
+  return { W, H, data };
+}
+async function makePdf() {
+  const layers = [['text', '0 g']];
+  if (picked('sender') === 'print') layers.push(['sender', '0.184 0.478 0.573 rg']);
+  const pw = (K.w * 72 / 25.4).toFixed(3), ph = (K.h * 72 / 25.4).toFixed(3);
+  const parts = [], at = [];
+  let size = 0;
+  const add = x => { const b = typeof x === 'string' ? new TextEncoder().encode(x) : new Uint8Array(x); parts.push(b); size += b.length; };
+  const obj = (dict, stream) => {
+    at.push(size);
+    add(`${at.length} 0 obj\n`);
+    if (stream === undefined) add(dict);
+    else { add(dict.replace('>>', `/Length ${stream.byteLength ?? stream.length}>>`) + '\nstream\n'); add(stream); add('\nendstream'); }
+    add('\nendobj\n');
+  };
+  add('%PDF-1.4\n');
+  obj('<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</PrintScaling/None>>>>');
+  obj('<</Type/Pages/Kids[3 0 R]/Count 1>>');
+  obj(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pw} ${ph}]/Contents 4 0 R/Resources<</XObject<<${layers.map((_, i) => `/I${i} ${5 + i} 0 R`).join('')}>>>>>>`);
+  obj('<<>>', layers.map(([, color], i) => `q ${color} ${pw} 0 0 ${ph} 0 0 cm /I${i} Do Q`).join('\n'));
+  for (const [id] of layers) {
+    const m = await mask(id);
+    obj(`<</Type/XObject/Subtype/Image/ImageMask true/Decode[1 0]/BitsPerComponent 1/Width ${m.W}/Height ${m.H}/Filter/FlateDecode>>`, m.data);
+  }
+  const xref = size;
+  add(`xref\n0 ${at.length + 1}\n0000000000 65535 f \n` + at.map(n => String(n).padStart(10, '0') + ' 00000 n \n').join('') +
+    `trailer\n<</Size ${at.length + 1}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+
+$('f').addEventListener('input', e => {
+  $('done').textContent = '';
+  if (e.target.closest('#adjust')) {
+    if (!$('dx').checkValidity() || !$('dy').checkValidity()) return;
+    saved[picked('size')] = { dx: $('dx').valueAsNumber, dy: $('dy').valueAsNumber, rot: $('rot').checked };
+    localStorage.setItem('envelope-adjust-v2', JSON.stringify(saved));
+  }
+  setSize(); draw();
 });
-$('f').addEventListener('input', draw);
-// 印刷のときだけ補正と180°回転をかける（画面の見本は読める向きのまま）
-addEventListener('beforeprint', () => {
-  const move = `translate(${$('dx').valueAsNumber || 0} ${$('dy').valueAsNumber || 0})`;
-  $('out').setAttribute('transform', ($('rot').checked ? `rotate(180 ${K.w / 2} ${K.h / 2}) ` : '') + move);
-});
-addEventListener('afterprint', () => $('out').removeAttribute('transform'));
-$('f').addEventListener('submit', e => {
+$('adjust').addEventListener('invalid', () => $('adjust').open = true, true);
+$('f').addEventListener('submit', async e => {
   e.preventDefault();
-  document.title = '封筒宛名_' + $('name').value.trim();  // PDFのファイル名になる
-  print();
+  $('make').disabled = true;
+  try {
+    const a = document.createElement('a'), file = `封筒_${K.size}_${$('name').value.trim().replace(/[\\/:*?"<>|]/g, '')}.pdf`;
+    a.href = URL.createObjectURL(await makePdf());
+    a.download = file;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    $('done').textContent = `「${file}」を保存しました`;
+  } catch (err) {
+    $('done').textContent = 'PDFを作れませんでした。Chromeか Edgeの新しい版で開いてください';
+    console.error(err);
+  } finally { $('make').disabled = false; }
 });
-setKind(document.querySelector('[name=kind]:checked').value);  // 再読込でブラウザが選択を復元しても合わせる
-draw();
+setSize(); draw();
 </script>
 </html>
