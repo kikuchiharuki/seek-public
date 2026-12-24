@@ -17,5 +17,24 @@ for (const p of cfg.productMaster) {
     l.forEach(x => assert(bytes(x) <= 18, `${p.製品名[0]}: 「${x}」が${bytes(x)}バイト`));
   }
 }
-for (const a of cfg.agents) for (const n of Object.values(a.荷送人)) assert(bytes(n.品名記事3) <= 18, n.品名記事3);
+for (const a of cfg.agents) for (const n of Object.values(a.荷送人)) {
+  assert(/^\d+[A-Z]?$/.test(n.荷送人コード), a.代理店名[0] + ' 荷送人コード');
+  assert(bytes(n.品名記事3 || '') <= 18, n.品名記事3);
+}
+
+// 差出人ごとの荷送人コードと品名記事６（様扱いはディーアイだけ。ほかの会社に既定の「ディーアイ様扱い」が残らない）
+const grab = name => src.match(new RegExp(`\\nfunction ${name}\\([\\s\\S]*?\\n}`))[0];
+const build = new Function('CONFIG', ['findProductMaster', 'findAgent', 'fmtInvoiceDate', 'parseYmd', 'buildInvoiceRecords'].map(grab).join('')
+  + '; const splitByCityList = () => null; return buildInvoiceRecords;')({ invoiceCsv: cfg, fileSourceRules: [] });
+const rec = (product, agent, quantity = '1') => build({ product, agent, quantity, companyName: 'テスト', deliveryDate: '2026/12/25' }, '2026/12/24', '2026/12/24')[0];
+const chk = (product, agent, code, kiji6, qty) => { const r = rec(product, agent, qty); assert.equal(r['荷送人コード'], code, agent); assert.equal(r['品名記事６'], kiji6, product + agent); return r; };
+chk('ドレンジャー', '株式会社 ディーアイ', '774286492', 'ディーアイ様扱い');
+chk('ドレンジャー', '株式会社イエス-タカギ', '0364174245', '');
+chk('ドレンジャー', '', '774286492', 'ディーアイ様扱い');
+chk('特殊蒸発防止剤', '株式会社イエスータカギ', '0364174245', '');
+chk('特殊蒸発防止剤', 'ホームクリエイト株式会社', '0482021014', '', '3');
+chk('抗菌空間ジェル', 'ピュアライフホールディングス株式会社', '774286492', '');
+assert(Object.values(chk('特殊蒸発防止剤', '株式会社日本財託管理サービス', '333472414', '')).includes('取扱注意'));
+chk('特殊蒸発防止剤', '未登録の会社', '', '');
+
 console.log('OK', cfg.productMaster.length + '製品');

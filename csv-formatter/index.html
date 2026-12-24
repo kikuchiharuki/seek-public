@@ -645,7 +645,7 @@ body { font-family: 'Segoe UI', 'Hiragino Sans', 'Meiryo', sans-serif; backgroun
 
 <div class="app-header">
   <!-- バージョンは修正のたびに必ず上げる -->
-  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v2.09</span></h1>
+  <h1>ピュアライフ出荷ツール <span style="font-size:13px;font-weight:normal;opacity:.75;">v2.10</span></h1>
   <div class="step-indicator">
     <span class="step active" id="step1">1. 読み込み</span>
     <span class="step" id="step2">2. 元データ確認</span>
@@ -1149,9 +1149,10 @@ const CONFIG = {
       '荷送人担当者': '', '必着区分': '1',  // iS-Xだけの列。必着区分 1=指定 / 0=まで必着
     },
 
-    // ══ OEM代理店マスタ（AlritのOEM発注メールから来た行＝「代理店名」列がある行だけに使う）══
-    //    代理店名: 表記ゆれを並べる（空白は無視、(株)/（株）/株式会社 は ㈱ と同一視）
-    //    荷送人: アカウントごとの 荷送人コード と 品名記事3（製品マスタの値を上書き。iS-Xでは最後の行を上書き）
+    // ══ 差出人マスタ（Alritの出荷リストから来た行＝「代理店名」列がある行だけに使う）══
+    //    代理店名: 表記ゆれを並べる（空白は無視、(株)/（株）/株式会社 は ㈱ と同一視、横棒の違いも同一視）
+    //    荷送人: アカウントごとの 荷送人コード。様扱いにする会社だけ 品名記事3 も書く（iS-Xでは品名記事６に入る）
+    //      品名記事3 が無い会社は、荷送人をその会社にして品名記事は製品マスタのまま（既定の「〇〇様扱い」だけ外す）
     //    ここに無い代理店、またはそのアカウントの行が無い場合は荷送人コードを空欄にする（＝赤いセルで保存不可。登録漏れに気付ける）
     //    値は2026年3月・10月の福山出荷データ（PLHD様）の実績から。ディーアイを荷送人にするなら荷送人コードを差し替える
     agents: [
@@ -1161,6 +1162,10 @@ const CONFIG = {
           ピュアライフ: { 荷送人コード: '774286492', 品名記事3: 'ディーアイ様扱い' },  // 製品マスタのドレンジャー記事6と同じ文言
         },
       },
+      { 代理店名: ['ピュアライフホールディングス㈱'], 荷送人: { ピュアライフ: { 荷送人コード: '774286492' } } },
+      { 代理店名: ['㈱日本財託管理サービス'], 荷送人: { ピュアライフ: { 荷送人コード: '333472414' } } },
+      { 代理店名: ['ホームクリエイト㈱'], 荷送人: { ピュアライフ: { 荷送人コード: '0482021014' } } },
+      { 代理店名: ['㈱イエス-タカギ'], 荷送人: { ピュアライフ: { 荷送人コード: '0364174245' } } },
     ],
 
     // ══ 製品マスタ ══ 正本は ../master/products.js（<head>で読み込み）。ここには書かない
@@ -2186,9 +2191,9 @@ function findProductMaster(product) {
   return CONFIG.invoiceCsv.productMaster.find(m => m.製品名.some(n => norm(n) === p)) || null;
 }
 
-// OEM代理店マスタ検索（空白無視、(株)/（株）/株式会社 は ㈱ と同一視）
+// 差出人マスタ検索（空白無視、(株)/（株）/株式会社 は ㈱ と同一視、横棒の違いも同一視）
 function findAgent(name) {
-  const norm = s => String(s || '').replace(/[\s　]/g, '').replace(/\(株\)|（株）|株式会社/g, '㈱');
+  const norm = s => String(s || '').replace(/[\s　]/g, '').replace(/\(株\)|（株）|株式会社/g, '㈱').replace(/[－ー―‐−–]/g, '-');
   const a = norm(name);
   return CONFIG.invoiceCsv.agents.find(m => m.代理店名.some(n => norm(n) === a)) || null;
 }
@@ -2327,9 +2332,9 @@ function buildInvoiceRecords(r, shipDate, today) {
     rec['個数']         = String(qty);
     rec['品名記事1']    = master ? master.品名記事1 : '';
     rec['品名記事2']    = item2;
-    rec['品名記事3']    = agentShipper ? agentShipper.品名記事3 : master ? master.品名記事3 : '';
+    rec['品名記事3']    = agentShipper?.品名記事3 || (master ? master.品名記事3 : '');
     const isx = [...(isxItems || [])];
-    if (agentShipper && isx.length) isx[isx.length - 1] = agentShipper.品名記事3;
+    if (agentShipper && isx.length) isx[5] = agentShipper.品名記事3 || (/様扱い$/.test(isx[5] || '') ? '' : isx[5]);
     [...'１２３４５６'].forEach((n, i) => { rec['品名記事' + n] = isx[i] || ''; });
     rec['配達指定日']   = fmtInvoiceDate(r.deliveryDate);
     rec['出荷日付']     = fmtInvoiceDate(r.shipDate || shipDate);  // 行ごとに変えた出荷日を優先
@@ -3526,7 +3531,7 @@ function recalcRowDelivery(r, shipDateIso) {
   if (!CONFIG.leadTime.enabled) return false;
   if (CONFIG.leadTime.skipIfCarrierSet && r.carrier !== CONFIG.defaultCarrier) return false;  // skipIfCarrierSet=true のときだけ運送会社確定行をスキップ（現在はfalse＝ゆうパックも対象）
   const baseStr = r.deliveryChanged ? r.deliveryDateOrig : r.deliveryDate;
-  const due = parseYmd(baseStr);
+  const due = baseStr === '最短' ? new Date(0) : parseYmd(baseStr);  // 「最短」（Alritの出荷リスト）は必ず最短の着日に置き換わる
   const yupack = (r.carrier || '').trim() === 'ゆうパック';
   let lt = findLeadTime(r.prefecture, r.address, yupack ? YUPACK_LEADTIME : LEADTIME);
   if (yupack) lt = seaLeadTime(lt, r);
